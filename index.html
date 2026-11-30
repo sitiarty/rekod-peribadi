@@ -103,6 +103,9 @@
   .improw .meta select,.improw .meta input{padding:6px;font-size:12px}
   .improw input.amt{padding:6px;text-align:right}
   #payBanner{margin-bottom:6px}
+  .savestate{font-size:12px;text-align:center;min-height:16px;margin:-4px 0 6px;color:var(--muted)}
+  .savestate.busy{color:var(--brand)}
+  .savestate.ok{color:var(--ok)}
   .einote{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:6px;line-height:1.45}
   .einote ul{margin:4px 0;padding-left:18px}
   .einote li{margin:2px 0}
@@ -219,6 +222,7 @@
         <h2 id="mLabel"></h2>
         <button type="button" id="mNext" aria-label="Bulan seterusnya">›</button>
       </div>
+      <div id="saveState" class="savestate"></div>
       <div id="payStats" class="stats"></div>
       <div id="payGroups"></div>
       <div class="acts">
@@ -1444,6 +1448,38 @@ function billRow(it) {
   row.append(tick, m, el("div", "ba", amt != null && !Number.isNaN(Number(amt)) ? "RM " + rm(amt) : "—"));
   return row;
 }
+/* Simpan "optimistik": skrin dikemas kini serta-merta, simpan ke Drive berjalan di belakang (ikut giliran). */
+const pendingOps = [];
+let saveChain = Promise.resolve();
+function localState() { return structuredClone({records, bills, paid, budget}); }
+function setSaving(state, text) {
+  const s = $("#saveState"); if (!s) return;
+  s.className = "savestate " + state;
+  s.textContent = text || (state === "busy" ? "⏳ Menyimpan ke Google Drive…" : state === "ok" ? "✓ Disimpan" : "");
+  clearTimeout(setSaving.t);
+  if (state === "ok") setSaving.t = setTimeout(() => { s.className = "savestate"; s.textContent = ""; }, 2000);
+}
+function optimistic(mutator) {
+  applyData(mutator(localState())); renderAll();
+  pendingOps.push(mutator); setSaving("busy");
+  saveChain = saveChain.then(async () => {
+    try {
+      await updateData(d => mutator(d));            // tulis ke Drive (data terkini + perubahan ini)
+      pendingOps.splice(pendingOps.indexOf(mutator), 1);
+    } catch (e) {
+      pendingOps.splice(pendingOps.indexOf(mutator), 1);
+      try { applyData((await readData()).data); } catch (_) {}
+      alert("Gagal simpan ke Google Drive: " + e.message + "\nTanda terakhir dibatalkan. Cuba lagi.");
+    }
+    // gabung semula perubahan yang masih dalam giliran supaya skrin tidak "melompat"
+    let st = localState(); for (const m of pendingOps) st = m(st);
+    applyData(st); renderAll();
+    if (!pendingOps.length) setSaving("ok");
+  });
+  return saveChain;
+}
+window.addEventListener("beforeunload", e => { if (pendingOps.length) { e.preventDefault(); e.returnValue = ""; } });
+
 async function markPaid(b) {
   let jumlah = b.jumlah;
   if (jumlah == null) {
@@ -1452,27 +1488,20 @@ async function markPaid(b) {
     jumlah = Math.round(parseFloat(String(ans).replace(/[^\d.]/g, "")) * 100) / 100;
     if (!(jumlah >= 0)) return alert("Jumlah tidak sah.");
   }
-  const key = payMonth;
-  try {
-    await ensureLogin();
-    await updateData(d => { (d.paid[key] ||= {})[b.id] = {tarikh: localISO(), jumlah}; return d; });
-    renderAll();
-  } catch (e) { alert("Gagal simpan: " + e.message); }
+  const key = payMonth, tarikh = localISO();
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  optimistic(d => { (d.paid[key] ||= {})[b.id] = {tarikh, jumlah}; return d; });
 }
 async function unmarkPaid(b) {
-  const key = payMonth, p = paid?.[key]?.[b.id];
+  const key = payMonth;
   const linked = records.find(r => r.bayaranId === b.id && r.bulan === key);
-  if (!confirm(`Batal tanda "${b.nama}" untuk ${monthLabel(key)}?${linked ? "\n(Rekod resit dalam Senarai tidak dipadam.)" : ""}`)) return;
-  try {
-    await ensureLogin();
-    await updateData(d => {
-      if (d.paid[key]) delete d.paid[key][b.id];
-      d.records = d.records.map(r => (r.bayaranId === b.id && r.bulan === key) ? {...r, bayaranId: undefined, bulan: undefined} : r);
-      return d;
-    });
-    renderAll();
-  } catch (e) { alert("Gagal: " + e.message); }
-  void p;
+  if (linked && !confirm(`Batal tanda "${b.nama}" untuk ${monthLabel(key)}?\n(Rekod resit dalam Senarai tidak dipadam.)`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  optimistic(d => {
+    if (d.paid[key]) delete d.paid[key][b.id];
+    d.records = d.records.map(r => { if (r.bayaranId === b.id && r.bulan === key) { const {bayaranId, bulan, ...rest} = r; return rest; } return r; });
+    return d;
+  });
 }
 function payWithReceipt(b) {
   if (editing) endEdit();

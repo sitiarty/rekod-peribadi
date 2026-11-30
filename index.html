@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rekod Peribadi</title>
 <meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--muted:#6b7280;--line:#e5e7eb;--brand:#1f4e79;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
@@ -104,6 +107,14 @@
   .einote ul{margin:4px 0;padding-left:18px}
   .einote li{margin:2px 0}
   #eiTip{display:block;color:var(--brand)}
+  #sharePanel{border:2px solid var(--brand)}
+  #sharePrev{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  #sharePrev img{height:90px;border-radius:6px;border:1px solid var(--line)}
+  #sharePrev span{font-size:12px;padding:4px 8px;background:var(--bg);border-radius:6px}
+  .sharegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .sharebtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
+  .sharebtn span{font-size:11px;color:var(--muted)}
+  .sharebtn:last-child{border-style:dashed}
   #alertBanner{cursor:pointer;margin:0 0 10px}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
@@ -125,6 +136,7 @@
   </div>
 
   <div id="app" class="hidden">
+    <div id="sharePanel" class="card hidden"></div>
     <div id="alertBanner" class="msg"></div>
     <div class="tabs">
       <button data-tab="add" class="on">+ Tambah</button>
@@ -212,6 +224,7 @@
       <div class="acts">
         <button type="button" id="addBillBtn">+ Tambah bayaran</button>
         <button type="button" id="importBtn">📋 Tampal senarai</button>
+        <button type="button" id="resetBills" style="color:var(--bad);border-color:var(--bad)">🗑 Padam semua bayaran</button>
       </div>
 
       <!-- borang bayaran tetap -->
@@ -250,6 +263,7 @@
         <label for="imp-text">Senarai</label>
         <textarea id="imp-text" rows="10" placeholder="Abg 8000&#10;Rumah 1600 ✅&#10;CRV 1070 ✅&#10;Api&#10;&#10;Syg&#10;SSPN khalish 50 ✅"></textarea>
         <label class="chk"><input type="checkbox" id="imp-done" checked><span id="imp-doneLabel">Tandakan item ✅ sebagai dah dibayar</span></label>
+        <label class="chk"><input type="checkbox" id="imp-replace"><span id="imp-replaceLabel">Ganti senarai lama (padam semua bayaran sedia ada dahulu)</span></label>
         <button class="btn ghost" type="button" id="impParse">Semak senarai</button>
         <div id="impPreview"></div>
         <button class="btn hidden" type="button" id="impSave">Simpan semua</button>
@@ -1174,7 +1188,7 @@ async function quickOdometer(c) {
 
 async function loadData() {
   $("#list").innerHTML = ""; $("#list").append(el("p", "hint", "Memuatkan…"));
-  try { applyData((await readData()).data); renderAll(); }
+  try { applyData((await readData()).data); renderAll(); checkShared(); }
   catch (e) {
     if (e instanceof NeedLogin) return showLogin(e.message);
     $("#list").innerHTML = ""; $("#list").append(el("p", "hint", e.message));
@@ -1554,6 +1568,8 @@ function openImport() {
   $("#billForm").classList.add("hidden");
   $("#importBox").classList.remove("hidden");
   $("#imp-doneLabel").textContent = `Tandakan item ✅ sebagai dah dibayar untuk ${monthLabel(payMonth)}`;
+  $("#imp-replace").checked = false;
+  $("#imp-replaceLabel").textContent = bills.length ? `Ganti senarai lama (padam ${bills.length} bayaran sedia ada dahulu)` : "Ganti senarai lama";
   if (payers().length) $("#imp-payers").value = payers().join(", ");
   $("#importBox").scrollIntoView({behavior: "smooth", block: "start"});
 }
@@ -1562,13 +1578,17 @@ function parseImport() {
   importItems = res.items; importBudgets = res.budgets;
   const box = $("#impPreview"); box.innerHTML = "";
   if (!importItems.length) { box.append(el("p", "hint", "Tiada item dijumpai.")); $("#impSave").classList.add("hidden"); return; }
-  const dup = new Set(bills.map(b => (b.pembayar || "") + "|" + b.nama.toLowerCase()));
+  const replace = $("#imp-replace").checked;
+  const dup = new Set(replace ? [] : bills.map(b => (b.pembayar || "") + "|" + b.nama.toLowerCase()));
+  // elak item berganda dalam senarai yang ditampal itu sendiri
+  const seen = new Set();
+  importItems.forEach(it => { const k = (it.pembayar || "") + "|" + it.nama.toLowerCase() + "|" + (it.jumlah ?? ""); it.dupSelf = seen.has(k); seen.add(k); });
   box.append(el("p", "hint", `${importItems.length} item dijumpai${Object.keys(importBudgets).length ? " · Bajet: " + Object.entries(importBudgets).map(([k, v]) => `${k} RM${rm(v)}`).join(", ") : ""}. Semak dan betulkan jika perlu:`));
   importItems.forEach((it, i) => {
     const row = el("div", "improw");
-    const cb = el("input"); cb.type = "checkbox"; cb.checked = !dup.has((it.pembayar || "") + "|" + it.nama.toLowerCase()); cb.onchange = () => { it.skip = !cb.checked; };
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = !dup.has((it.pembayar || "") + "|" + it.nama.toLowerCase()) && !it.dupSelf; cb.onchange = () => { it.skip = !cb.checked; };
     it.skip = !cb.checked;
-    const nm = el("div"); nm.append(el("b", null, it.nama), " ", el("span", "hint", `${it.pembayar}${it.done ? " · ✅" : ""}${it.skip ? " · sudah ada" : ""}`));
+    const nm = el("div"); nm.append(el("b", null, it.nama), " ", el("span", "hint", `${it.pembayar}${it.done ? " · ✅" : ""}${it.skip ? (it.dupSelf ? " · berganda" : " · sudah ada") : ""}`));
     const amt = el("input", "amt"); amt.type = "number"; amt.step = "0.01"; amt.placeholder = "berubah"; amt.value = it.jumlah ?? "";
     amt.oninput = () => { it.jumlah = amt.value === "" ? null : Number(amt.value); };
     const meta = el("div", "meta"), kek = el("select");
@@ -1583,7 +1603,8 @@ function parseImport() {
   $("#impSave").classList.remove("hidden");
 }
 async function saveImport() {
-  const key = payMonth, markDone = $("#imp-done").checked;
+  const key = payMonth, markDone = $("#imp-done").checked, replace = $("#imp-replace").checked;
+  if (replace && bills.length && !confirm(`Padam ${bills.length} bayaran sedia ada (dan tanda ✅) dan ganti dengan senarai ini?\nRekod resit dalam Senarai tidak dipadam.`)) return;
   const items = importItems.filter(i => !i.skip);
   if (!items.length && !Object.keys(importBudgets).length) return show($("#impMsg"), "bad", "Tiada item dipilih.");
   const today = localISO(), m = Number(key.slice(5, 7));
@@ -1593,6 +1614,10 @@ async function saveImport() {
   try {
     await ensureLogin();
     await updateData(d => {
+      if (replace) {
+        d.bills = []; d.paid = {}; d.budget = {};
+        d.records = d.records.map(r => { if (!r.bayaranId) return r; const {bayaranId, bulan, ...rest} = r; return rest; });
+      }
       d.bills.push(...newBills);
       Object.assign(d.budget, importBudgets);
       if (markDone) newBills.forEach((b, i) => { if (items[i].done) (d.paid[key] ||= {})[b.id] = {tarikh: today, jumlah: b.jumlah}; });
@@ -1603,7 +1628,26 @@ async function saveImport() {
     alert(`${newBills.length} bayaran ditambah. Tekan "Ubah" pada setiap bayaran untuk isi hari bayar (untuk peringatan).`);
   } catch (e) { show($("#impMsg"), "bad", "Gagal: " + e.message); }
 }
+async function resetBills() {
+  if (!bills.length && !Object.keys(paid || {}).length && !Object.keys(budget || {}).length) return alert("Tiada bayaran untuk dipadam.");
+  const ans = prompt(`Padam SEMUA ${bills.length} bayaran tetap, semua tanda ✅ dan bajet?\n\nRekod resit dalam tab Senarai TIDAK dipadam.\n\nTaip PADAM untuk teruskan:`);
+  if (ans == null) return;
+  if (ans.trim().toUpperCase() !== "PADAM") return alert("Tidak dipadam. Taip PADAM untuk sahkan.");
+  try {
+    await ensureLogin();
+    await updateData(d => {
+      d.bills = []; d.paid = {}; d.budget = {};
+      d.records = d.records.map(r => { if (!r.bayaranId) return r; const {bayaranId, bulan, ...rest} = r; return rest; });
+      return d;
+    });
+    $("#billForm").classList.add("hidden"); editingBill = null;
+    renderAll();
+    alert("Semua bayaran dipadam. Tekan \"📋 Tampal senarai\" untuk masukkan senarai baru.");
+  } catch (e) { alert("Gagal: " + e.message); }
+}
 function bindPayUI() {
+  $("#resetBills").onclick = resetBills;
+  $("#imp-replace").onchange = () => { if ($("#imp-text").value.trim()) parseImport(); };
   $("#mPrev").onclick = () => { payMonth = addMonthKey(payMonth, -1); renderPay(); };
   $("#mNext").onclick = () => { payMonth = addMonthKey(payMonth, 1); renderPay(); };
   $("#addBillBtn").onclick = () => openBillForm(null);
@@ -1616,6 +1660,74 @@ function bindPayUI() {
   $("#impParse").onclick = parseImport;
   $("#impSave").onclick = saveImport;
   $("#impCancel").onclick = () => $("#importBox").classList.add("hidden");
+}
+
+/* ---------- Terima resit dari app lain (Share → Rekod Peribadi) ---------- */
+const SHARE_CACHE = "shared-files";
+let sharedFiles = [];
+async function loadSharedFiles() {
+  if (!("caches" in window)) return [];
+  const cache = await caches.open(SHARE_CACHE), out = [];
+  for (const req of await cache.keys()) {
+    if (req.url.endsWith("/shared/text")) continue;
+    const res = await cache.match(req), blob = await res.blob();
+    const name = decodeURIComponent(res.headers.get("X-File-Name") || "resit");
+    out.push(new File([blob], name, {type: blob.type || res.headers.get("Content-Type") || ""}));
+  }
+  return out;
+}
+async function clearShared() {
+  sharedFiles = [];
+  try { if ("caches" in window) await caches.delete(SHARE_CACHE); } catch (_) {}
+  if (location.search.includes("shared=1")) history.replaceState(null, "", location.pathname);
+  $("#sharePanel").classList.add("hidden");
+}
+function attachFiles(files) {
+  if (!files.length) return;
+  const dt = new DataTransfer();
+  files.forEach(f => dt.items.add(f));
+  $("#f-file").files = dt.files;
+  $("#f-file").onchange();
+}
+async function checkShared() {
+  try { sharedFiles = await loadSharedFiles(); } catch (_) { sharedFiles = []; }
+  const fromShare = location.search.includes("shared=1");
+  if (!sharedFiles.length) { if (fromShare) { history.replaceState(null, "", location.pathname); alert("Tiada fail resit diterima. Cuba kongsi sebagai gambar atau PDF."); } return; }
+  renderSharePanel();
+}
+function renderSharePanel() {
+  const p = $("#sharePanel"); p.innerHTML = ""; p.classList.remove("hidden");
+  p.append(el("h2", null, `📎 ${sharedFiles.length} resit diterima`));
+  const prev = el("div"); prev.id = "sharePrev";
+  sharedFiles.forEach(f => {
+    if (f.type.startsWith("image/")) { const img = document.createElement("img"); img.src = URL.createObjectURL(f); prev.append(img); }
+    else prev.append(el("span", null, "📄 " + f.name));
+  });
+  p.append(prev);
+  if (!payMonth) payMonth = defaultPayMonth();
+  const list = billsForMonth(bills, payMonth).map(b => ({b, ...payStatus(b, payMonth, paid, records)}));
+  const unpaid = list.filter(i => i.status !== "paid");
+  p.append(el("p", "hint", unpaid.length ? `Resit ini untuk bayaran ${monthLabel(payMonth)} yang mana?` : "Semua bayaran bulan ini dah ditanda. Simpan sebagai rekod biasa:"));
+  const grid = el("div", "sharegrid");
+  const addBtn = (label, sub, fn) => { const b = el("button", "sharebtn"); b.type = "button"; b.append(el("b", null, label)); if (sub) b.append(el("span", null, sub)); b.onclick = fn; grid.append(b); };
+  for (const i of unpaid) addBtn(i.b.nama, [i.b.pembayar, i.b.jumlah != null ? "RM " + rm(i.b.jumlah) : ""].filter(Boolean).join(" · "), () => useShared(i.b));
+  addBtn("Rekod lain", "bukan bayaran bulanan", () => useShared(null));
+  p.append(grid);
+  const cancel = el("button", "link", "Buang resit ini"); cancel.type = "button"; cancel.onclick = () => { if (confirm("Buang resit yang dikongsi?")) clearShared(); };
+  p.append(cancel);
+  switchTab(unpaid.length ? "pay" : "add");
+  window.scrollTo(0, 0);
+}
+async function useShared(bill) {
+  const files = sharedFiles.slice();
+  if (bill) payWithReceipt(bill);
+  else {
+    if (editing) endEdit(); clearPaying();
+    $("#form").reset(); $("#previews").innerHTML = ""; $("#f-date").value = localISO(); onGroupChange();
+    switchTab("add"); window.scrollTo(0, 0);
+  }
+  attachFiles(files);
+  await clearShared();
 }
 
 function switchTab(tab) {
@@ -1663,6 +1775,8 @@ function showApp() {
 
 (async function start() {
   fillSelects(); bindUI();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (location.search.includes("shared=1")) show($("#loginMsg"), "info", "📎 Resit diterima. Log masuk untuk teruskan.");
   if (CONFIG.clientId.startsWith("ISI-")) {
     show($("#loginMsg"), "bad", "Client ID belum diisi. Buka index.html dan isi CONFIG.clientId (lihat README).");
     $("#loginBtn").disabled = true; return;

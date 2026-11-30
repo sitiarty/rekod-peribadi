@@ -225,7 +225,10 @@ const TAX = [
   {name:"Taska / tadika anak", limit:3000, hint:""},
   {name:"Alat penyusuan", limit:1000, hint:"Sekali setiap 2 tahun taksiran."},
   {name:"Pengecas EV / komposter", limit:2500, hint:""},
-  {name:"Derma diluluskan", limit:null, hint:"Resit rasmi dengan no. rujukan kelulusan LHDN."}
+  {name:"Derma diluluskan", limit:null, hint:"Resit rasmi dengan no. rujukan kelulusan LHDN."},
+  {name:"Faedah pinjaman rumah pertama (≤ RM500k)", limit:7000, hint:"Hanya FAEDAH (bukan ansuran penuh), rumah pertama, SPA 1 Jan 2025 – 31 Dis 2027. 3 tahun taksiran berturut-turut."},
+  {name:"Faedah pinjaman rumah pertama (RM500k–750k)", limit:5000, hint:"Hanya FAEDAH (bukan ansuran penuh), rumah pertama, SPA 1 Jan 2025 – 31 Dis 2027. 3 tahun taksiran berturut-turut."},
+  {name:"Alimoni kepada bekas isteri", limit:4000, hint:"Had RM4,000 dikongsi dengan pelepasan isteri. Mesti ikut perintah mahkamah / perjanjian rasmi."}
 ];
 const GH = TAX[0].name, SUKAN = "Sukan & gim";
 
@@ -246,12 +249,15 @@ const GROUPS = [
     {name:"Insurans kereta", fields:["plat","tamat"], title:"Syarikat insurans", tamat:"Polisi tamat"},
     {name:"Tayar / bateri", fields:["plat","odo","servis"], title:"Kedai", hint:"Tanda apa yang ditukar, cth. Tayar, Bateri, Alignment."},
     {name:"Catat odometer", fields:["plat","odo"], title:"Catatan (pilihan)", hint:"Kemas kini bacaan odometer supaya peringatan servis lebih tepat. Jumlah tidak perlu."},
+    {name:"Ansuran kereta / motor", fields:["plat"], title:"Bank / pembiaya", hint:"Tiada pelepasan cukai untuk kenderaan peribadi. Simpan perjanjian pinjaman & surat penyelesaian sebagai bukti."},
     {name:"Saman", fields:["plat"], title:"PDRM / JPJ / majlis"},
     {name:"Lain-lain kereta", fields:["plat","odo"], title:"Kedai / tempat"}]},
   {name:"Rumah & bil", icon:"🏠", types:[
     {name:"Bil utiliti", title:"TNB / air / IWK"},
     {name:"Internet / telefon", title:"Syarikat telco", tax:GH, hint:"Internet atas nama sendiri boleh dituntut (gaya hidup)."},
-    {name:"Sewa / ansuran", title:"Tuan rumah / bank"},
+    {name:"Ansuran rumah", title:"Bank / pembiaya", hint:"Ansuran bulanan tidak boleh dituntut. Untuk pelepasan, rekod penyata faedah tahunan dengan jenis \"Penyata faedah pinjaman rumah\"."},
+    {name:"Penyata faedah pinjaman rumah", title:"Bank / pembiaya", tax:"Faedah pinjaman rumah pertama (≤ RM500k)", hint:"Isi jumlah FAEDAH yang dibayar dalam tahun itu (ikut penyata bank). Pilih kategori ikut harga rumah dalam SPA."},
+    {name:"Sewa rumah", title:"Tuan rumah"},
     {name:"Repair rumah", title:"Kontraktor / kedai"}]},
   {name:"Pendidikan", icon:"🎓", types:[
     {name:"Yuran pengajian", title:"Universiti", tax:"Yuran pendidikan sendiri", hint:"Yuran pengajian anda sendiri (cth. MSc). Untuk anak, guna jenis taska / tadika."},
@@ -264,6 +270,10 @@ const GROUPS = [
     {name:"Zakat", title:"Pusat zakat", hint:"Zakat ialah rebat cukai, bukan pelepasan. Isi berasingan di e-Filing."},
     {name:"Derma", title:"Badan / masjid", tax:"Derma diluluskan"},
     {name:"SSPN / PRS", title:"SSPN / penyedia PRS"}]},
+  {name:"Keluarga", icon:"👨‍👩‍👧", types:[
+    {name:"Nafkah / sara hidup", title:"Penerima", hint:"Tiada pelepasan cukai. Rekod untuk simpanan peribadi / bukti jika perlu."},
+    {name:"Duit bulanan ibu bapa", title:"Penerima", hint:"Tiada pelepasan cukai untuk wang saku. Kos rawatan ibu bapa guna Kesihatan → Klinik / hospital dengan kategori Perubatan ibu bapa."},
+    {name:"Alimoni bekas isteri", title:"Penerima", tax:"Alimoni kepada bekas isteri", hint:"Hanya untuk bayaran alimoni ikut perintah mahkamah / perjanjian rasmi."}]},
   {name:"Pembelian & waranti", icon:"🛒", types:[
     {name:"Gajet / elektronik", fields:["tamat"], title:"Kedai", tax:GH, tamat:"Waranti tamat"},
     {name:"Peralatan sukan", title:"Kedai", tax:SUKAN},
@@ -280,6 +290,13 @@ const GROUPS = [
    Tandakan semua untuk status "Syarat lengkap". Kemas kini jika LHDN ubah syarat. */
 const CHECK_COMMON = {id: "resit", t: "Resit lengkap: nama kedai/penyedia, tarikh, jumlah dan butiran barang/perkhidmatan"};
 const SELF_FAMILY = {id: "siapa", t: "Untuk diri sendiri, pasangan atau anak"};
+const HOUSE_CHECKS = [
+    {id: "spa", t: "SPA disempurnakan antara 1 Jan 2025 dan 31 Dis 2027"},
+    {id: "pertama", t: "Rumah kediaman pertama saya"},
+    {id: "harga", t: "Harga rumah dalam SPA sepadan dengan kategori ini"},
+    {id: "tidaksewa", t: "Tidak disewakan / tidak menjana pendapatan"},
+    {id: "faedah", t: "Jumlah ialah FAEDAH sahaja ikut penyata bank (bukan ansuran penuh); jika milik bersama, ikut bahagian saya"},
+    {id: "tempoh", t: "Dalam 3 tahun taksiran berturut-turut pertama faedah dibayar"}];
 const CHECKS = {
   "Gaya hidup (buku, gajet, internet, kursus)": [SELF_FAMILY,
     {id: "skop", t: "Buku/majalah, komputer/telefon/tablet, internet (bil atas nama sendiri) atau kursus kemahiran"},
@@ -318,6 +335,12 @@ const CHECKS = {
     {id: "umur", t: "Anak berumur 2 tahun dan ke bawah"},
     {id: "sekali", t: "Tidak dituntut dalam 2 tahun taksiran sebelum ini"}],
   "Pengecas EV / komposter": [{id: "bukanbisnes", t: "Untuk kegunaan sendiri, bukan perniagaan"}],
+  "Faedah pinjaman rumah pertama (≤ RM500k)": HOUSE_CHECKS,
+  "Faedah pinjaman rumah pertama (RM500k–750k)": HOUSE_CHECKS,
+  "Alimoni kepada bekas isteri": [
+    {id: "siapa", t: "Bayaran kepada bekas isteri"},
+    {id: "rasmi", t: "Ikut perintah mahkamah atau perjanjian rasmi"},
+    {id: "isteri", t: "Tidak menuntut pelepasan isteri dalam tahun yang sama"}],
   "Derma diluluskan": [
     {id: "lulus", t: "Badan/institusi diluluskan LHDN"},
     {id: "rasmi", t: "Resit rasmi ada nombor rujukan kelulusan"}]

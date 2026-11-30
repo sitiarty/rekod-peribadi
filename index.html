@@ -62,6 +62,9 @@
   .filerow input{width:auto;margin:0}
   .filerow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
   .filerow span{white-space:nowrap}
+  .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink);margin:6px 0;line-height:1.35}
+  .chk input{width:18px;height:18px;margin:1px 0 0;flex:none}
+  #checkStatus{margin-top:6px}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
 </style>
@@ -128,6 +131,7 @@
           <label for="f-tax">Tuntut pelepasan cukai?</label>
           <select id="f-tax"></select>
           <div id="taxHint" class="hint"></div>
+          <div id="checkWrap" class="hidden"><label>Semak syarat (tanda yang dipenuhi)</label><div id="checklist"></div><div id="checkStatus"></div></div>
           <div id="eiWrap" class="hidden"><label for="f-ei">Ada e-Invois?</label>
             <select id="f-ei"><option value="Tidak">Tidak</option><option value="Ya">Ya</option></select></div>
         </fieldset>
@@ -164,6 +168,7 @@
     <!-- CUKAI -->
     <section id="tab-tax" class="card hidden">
       <h2>Ringkasan pelepasan cukai <span class="hint" id="taxYear"></span></h2>
+      <div id="taxWarn"></div>
       <table>
         <thead><tr><th>Kategori</th><th class="num">Resit</th><th class="num">Boleh tuntut</th><th class="num">Baki had</th></tr></thead>
         <tbody id="sumBody"></tbody>
@@ -251,6 +256,54 @@ const GROUPS = [
   {name:"Lain-lain", icon:"📁", types:[
     {name:"Lain-lain", fields:["tamat"], title:"Tajuk", tamat:"Tarikh tamat (jika ada)"}]}
 ];
+/* Senarai semak syarat bagi setiap kategori cukai (ringkasan garis panduan LHDN).
+   Tandakan semua untuk status "Syarat lengkap". Kemas kini jika LHDN ubah syarat. */
+const CHECK_COMMON = {id: "resit", t: "Resit lengkap: nama kedai/penyedia, tarikh, jumlah dan butiran barang/perkhidmatan"};
+const SELF_FAMILY = {id: "siapa", t: "Untuk diri sendiri, pasangan atau anak"};
+const CHECKS = {
+  "Gaya hidup (buku, gajet, internet, kursus)": [SELF_FAMILY,
+    {id: "skop", t: "Buku/majalah, komputer/telefon/tablet, internet (bil atas nama sendiri) atau kursus kemahiran"},
+    {id: "bukanbisnes", t: "Bukan untuk kegunaan perniagaan"}],
+  "Sukan & gim": [SELF_FAMILY,
+    {id: "skop", t: "Peralatan sukan (bukan pakaian/kasut biasa), yuran gim, sewa fasiliti, pertandingan atau latihan sukan"}],
+  "Yuran pendidikan sendiri": [
+    {id: "siapa", t: "Yuran untuk diri sendiri (bukan anak atau pasangan)"},
+    {id: "skop", t: "Sarjana/PhD (apa-apa bidang), atau kursus diiktiraf di institusi berdaftar"},
+    {id: "rasmi", t: "Resit rasmi daripada institusi pengajian"}],
+  "Perubatan serius / kesuburan": [SELF_FAMILY,
+    {id: "diagnosis", t: "Diagnosis penyakit serius dalam senarai LHDN, atau rawatan kesuburan (bukan demam/selesema biasa)"},
+    {id: "surat", t: "Ada surat/laporan daripada doktor berdaftar"}],
+  "Vaksin": [SELF_FAMILY, {id: "skop", t: "Jenis vaksin yang disenaraikan LHDN"}],
+  "Rawatan gigi": [SELF_FAMILY, {id: "skop", t: "Pemeriksaan/rawatan oleh pengamal pergigian berdaftar"}],
+  "Pemeriksaan & saringan kesihatan": [SELF_FAMILY,
+    {id: "skop", t: "Pemeriksaan perubatan penuh, saringan, ujian makmal, alat semak kesihatan atau rawatan kesihatan mental"}],
+  "Perubatan ibu bapa": [
+    {id: "siapa", t: "Untuk ibu bapa atau datuk nenek"},
+    {id: "doktor", t: "Keadaan kesihatan disahkan oleh pengamal perubatan berdaftar"}],
+  "Peralatan sokongan OKU": [
+    {id: "siapa", t: "Untuk diri, pasangan, anak atau ibu bapa yang OKU"},
+    {id: "skop", t: "Peralatan sokongan asas (bukan barang biasa)"}],
+  "Insurans pendidikan & perubatan": [SELF_FAMILY, {id: "penyata", t: "Ada penyata premium tahunan daripada syarikat insurans/takaful"}],
+  "Insurans nyawa / takaful": [
+    {id: "siapa", t: "Polisi atas nyawa diri sendiri"},
+    {id: "penyata", t: "Ada penyata premium tahunan"}],
+  "PRS / anuiti": [{id: "penyata", t: "Ada penyata caruman PRS / anuiti tertangguh"}],
+  "SSPN (simpanan bersih)": [{id: "bersih", t: "Jumlah ialah simpanan bersih (deposit tolak pengeluaran) dalam tahun itu"},
+    {id: "penyata", t: "Ada penyata SSPN"}],
+  "Taska / tadika anak": [
+    {id: "umur", t: "Anak berumur 6 tahun dan ke bawah"},
+    {id: "daftar", t: "Taska/tadika berdaftar dengan JKM atau KPM"},
+    {id: "rasmi", t: "Resit rasmi daripada taska/tadika"}],
+  "Alat penyusuan": [
+    {id: "umur", t: "Anak berumur 2 tahun dan ke bawah"},
+    {id: "sekali", t: "Tidak dituntut dalam 2 tahun taksiran sebelum ini"}],
+  "Pengecas EV / komposter": [{id: "bukanbisnes", t: "Untuk kegunaan sendiri, bukan perniagaan"}],
+  "Derma diluluskan": [
+    {id: "lulus", t: "Badan/institusi diluluskan LHDN"},
+    {id: "rasmi", t: "Resit rasmi ada nombor rujukan kelulusan"}]
+};
+function checksFor(cat) { return cat ? [CHECK_COMMON, ...(CHECKS[cat] || [])] : []; }
+function missingChecks(r) { return r.cukai ? checksFor(r.cukai).filter(c => !(r.syaratOk || []).includes(c.id)) : []; }
 const findType = (g, t) => GROUPS.find(x => x.name === g)?.types.find(x => x.name === t);
 
 const DRIVE = "https://www.googleapis.com/drive/v3";
@@ -328,10 +381,11 @@ function matches(r, text) {
 }
 function toCSV(recs) {
   const esc = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ["Tarikh","Kumpulan","Jenis","Tajuk","Jumlah (RM)","Kategori cukai","e-Invois","No. plat","Odometer","Tarikh tamat","MC mula","MC tamat","Hari MC","Ubat","Nota","Fail"];
+  const head = ["Tarikh","Kumpulan","Jenis","Tajuk","Jumlah (RM)","Kategori cukai","e-Invois","No. plat","Odometer","Tarikh tamat","MC mula","MC tamat","Hari MC","Ubat","Nota","Fail","Status syarat cukai"];
   const rows = recs.map(r => [r.tarikh, r.kumpulan, r.jenis, r.tajuk, r.jumlah == null ? "" : Number(r.jumlah).toFixed(2),
     r.cukai || "", r.cukai ? r.einvois : "", r.plat, r.odo, r.tamat, r.mcMula, r.mcTamat, mcDays(r) || "", r.ubat, r.nota,
-    (r.files || []).map(f => f.url).join(" ")]);
+    (r.files || []).map(f => f.url).join(" "),
+    r.cukai ? (missingChecks(r).length ? "Perlu semak: " + missingChecks(r).map(c => c.t).join("; ") : "Lengkap") : ""]);
   return "﻿" + [head, ...rows].map(r => r.map(esc).join(",")).join("\r\n");
 }
 
@@ -521,6 +575,8 @@ function fillSelects() {
   for (let y = now + 1; y >= now - 8; y--) ys.add(new Option(y, y, false, y === now));
   ys.value = String(now);
   GROUPS.forEach(g => { $("#f-group").add(new Option(`${g.icon} ${g.name}`, g.name)); $("#filterGroup").add(new Option(`${g.icon} ${g.name}`, g.name)); });
+  $("#filterGroup").add(new Option("🧾 Dituntut cukai", "__tax"));
+  $("#filterGroup").add(new Option("⚠ Cukai: perlu semak", "__check"));
   $("#f-tax").add(new Option("Tidak dituntut", ""));
   TAX.forEach(c => $("#f-tax").add(new Option(c.name, c.name)));
   $("#f-date").value = localISO();
@@ -544,10 +600,25 @@ function onTypeChange() {
   $("#f-tax").value = t.tax || "";
   onTaxChange();
 }
-function onTaxChange() {
+function onTaxChange(ticked = []) {
   const v = $("#f-tax").value;
   $("#eiWrap").classList.toggle("hidden", !v);
   $("#taxHint").textContent = TAX.find(c => c.name === v)?.hint || "";
+  const box = $("#checklist"); box.innerHTML = "";
+  $("#checkWrap").classList.toggle("hidden", !v);
+  for (const c of checksFor(v)) {
+    const row = el("label", "chk"), cb = el("input");
+    cb.type = "checkbox"; cb.value = c.id; cb.checked = ticked.includes(c.id); cb.onchange = updateCheckStatus;
+    row.append(cb, el("span", null, c.t)); box.append(row);
+  }
+  updateCheckStatus();
+}
+function tickedChecks() { return [...document.querySelectorAll("#checklist input:checked")].map(cb => cb.value); }
+function updateCheckStatus() {
+  const v = $("#f-tax").value, st = $("#checkStatus"); st.innerHTML = "";
+  if (!v) return;
+  const miss = checksFor(v).length - tickedChecks().length;
+  st.append(miss ? pill(`⚠ ${miss} syarat belum ditanda`, "soon") : pill("✓ Syarat lengkap", "okp"));
 }
 function refreshPlates() {
   const dl = $("#platList"); dl.innerHTML = "";
@@ -565,7 +636,8 @@ function recordDetails(r) {
 }
 function renderList() {
   const y = $("#year").value, g = $("#filterGroup").value, text = $("#search").value.trim();
-  const recs = records.filter(r => inYear(r, y) && (!g || r.kumpulan === g) && matches(r, text))
+  const okGroup = r => !g || (g === "__tax" ? !!r.cukai : g === "__check" ? missingChecks(r).length > 0 : r.kumpulan === g);
+  const recs = records.filter(r => inYear(r, y) && okGroup(r) && matches(r, text))
                       .sort((a, b) => b.tarikh.localeCompare(a.tarikh) || (b.dibuat || "").localeCompare(a.dibuat || ""));
   const total = recs.reduce((a, r) => a + (Number(r.jumlah) || 0), 0);
   $("#count").textContent = `(${recs.length}${total ? " · RM " + rm(total) : ""})`;
@@ -577,7 +649,11 @@ function renderList() {
     main.append(el("div", "t", `${icon} ${r.tajuk || r.jenis}`));
     const s = el("div", "s");
     s.append(pill(r.jenis));
-    if (r.cukai) s.append(pill("Cukai: " + r.cukai.split(" (")[0], "tax"));
+    if (r.cukai) {
+      s.append(pill("Cukai: " + r.cukai.split(" (")[0], "tax"));
+      const m = missingChecks(r).length;
+      s.append(m ? pill(`⚠ Perlu semak (${m})`, "soon") : pill("✓ Syarat lengkap", "okp"));
+    }
     if (r.cukai && r.einvois === "Ya") s.append(pill("e-Invois", "ei"));
     s.append(document.createTextNode(recordDetails(r)));
     const acts = el("div");
@@ -630,6 +706,13 @@ function renderRemind() {
 function renderTax() {
   const y = $("#year").value, body = $("#sumBody"); body.innerHTML = "";
   $("#taxYear").textContent = `(${y})`;
+  const need = records.filter(r => inYear(r, y) && missingChecks(r).length).length, w = $("#taxWarn"); w.innerHTML = "";
+  if (need) {
+    const box = el("div", "msg info"); box.style.cursor = "pointer";
+    box.textContent = `⚠ ${need} rekod dituntut masih perlu disemak syaratnya. Tekan untuk lihat.`;
+    box.onclick = () => { $("#filterGroup").value = "__check"; $("#search").value = ""; renderList(); switchTab("list"); };
+    w.append(box);
+  }
   let tot = 0, claim = 0;
   for (const s of summarizeTax(records, y)) {
     tot += s.total; claim += s.claim;
@@ -661,7 +744,8 @@ function readForm() {
   const r = {
     tarikh: val("#f-date"), kumpulan: $("#f-group").value, jenis: $("#f-type").value, tajuk: val("#f-title"),
     jumlah: amt === "" ? null : Math.round(parseFloat(amt) * 100) / 100,
-    cukai: $("#f-tax").value || null, einvois: $("#f-tax").value ? $("#f-ei").value : null, nota: val("#f-note")
+    cukai: $("#f-tax").value || null, einvois: $("#f-tax").value ? $("#f-ei").value : null, nota: val("#f-note"),
+    syaratOk: $("#f-tax").value ? tickedChecks() : undefined
   };
   if (f.includes("ubat") && val("#f-ubat")) r.ubat = val("#f-ubat");
   if (f.includes("mc")) { r.mcMula = val("#f-mcMula") || null; r.mcTamat = val("#f-mcTamat") || null; }
@@ -694,7 +778,7 @@ function startEdit(r) {
   set("#f-date", r.tarikh); set("#f-amt", r.jumlah); set("#f-title", r.tajuk); set("#f-note", r.nota);
   set("#f-ubat", r.ubat); set("#f-mcMula", r.mcMula); set("#f-mcTamat", r.mcTamat);
   set("#f-plat", r.plat); set("#f-odo", r.odo); set("#f-tamat", r.tamat);
-  $("#f-tax").value = r.cukai || ""; onTaxChange();
+  $("#f-tax").value = r.cukai || ""; onTaxChange(r.syaratOk || []);
   $("#f-ei").value = r.einvois === "Ya" ? "Ya" : "Tidak";
   // fail sedia ada, dengan pilihan untuk buang
   const box = $("#existingFiles"); box.innerHTML = "";
@@ -754,6 +838,8 @@ async function saveRecord(ev) {
   const btn = $("#saveBtn"), msg = $("#saveMsg");
   const r = readForm(), err = validate(r);
   if (err) return show(msg, "bad", err);
+  const miss = missingChecks(r);
+  if (miss.length && !confirm(`Rekod ini dituntut cukai, tapi ${miss.length} syarat belum ditanda:\n\n• ${miss.map(c => c.t).join("\n• ")}\n\nSimpan juga dengan status "Perlu semak"?\n(Tekan Cancel untuk semak semula, atau tukar kepada "Tidak dituntut".)`)) return;
   btn.disabled = true;
   try {
     await ensureLogin(); // borang tidak hilang jika sesi tamat
@@ -823,7 +909,7 @@ function bindUI() {
   $("#form").onsubmit = saveRecord;
   $("#f-group").onchange = onGroupChange;
   $("#f-type").onchange = onTypeChange;
-  $("#f-tax").onchange = onTaxChange;
+  $("#f-tax").onchange = () => onTaxChange();
   $("#f-mcMula").onchange = () => { if (!$("#f-mcTamat").value) $("#f-mcTamat").value = $("#f-mcMula").value; };
   $("#filterGroup").onchange = renderList;
   $("#search").oninput = renderList;

@@ -145,6 +145,7 @@
   .budedit .chk input{width:18px;height:18px}
   #stmtBox .monthnav{margin:4px 0 6px}
   #stmtBox .monthnav b{flex:1;text-align:center}
+  .linkpick{background:var(--bg);border-radius:10px;padding:10px;margin:6px 0 8px;display:flex;flex-direction:column;gap:6px}
   #alertBanner{cursor:pointer;margin:0 0 10px}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
@@ -649,8 +650,12 @@ function parseBillText(text, payerNames) {
     if (!line) continue;
     const done = /✅|✔|☑|\[x\]/i.test(line);
     const clean = line.replace(/✅|✔️?|☑️?|\[x\]|\[ \]/gi, "").replace(/\s[-–—:]\s*$/,"").replace(/\s[-–—]\s/g, " ").trim();
+    // jumlah: utamakan nombor bertanda RM (cth. "rm2770", "RM 2,770.50"); elak ambil tahun (cth. 2027) jika ada nombor lain
+    const rmNums = [...clean.matchAll(/\brm\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![\w])/gi)];
     const nums = [...clean.matchAll(/(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![\w])/g)];
-    const last = nums.length ? nums[nums.length - 1] : null;
+    const isYear = m => !m[2] && /^(19|20)\d\d$/.test(m[1]);
+    const nonYear = nums.filter(m => !isYear(m));
+    const last = rmNums.length ? rmNums[rmNums.length - 1] : nonYear.length ? nonYear[nonYear.length - 1] : nums.length ? nums[nums.length - 1] : null;
     const amount = last ? Number(last[1].replace(/,/g, "") + (last[2] ? "." + last[2] : "")) : null;
     let name = last ? (clean.slice(0, last.index) + clean.slice(last.index + last[0].length)).trim() : clean;
     name = name.replace(/\b(rm)\b/i, "").replace(/\s{2,}/g, " ").replace(/[-–—:]+$/, "").trim();
@@ -1495,6 +1500,7 @@ function billRow(it) {
   else if (done && !nFiles) s.append(" ", pill("tiada resit", "soon"));
   const x = el("div", "bx");
   if (!busy) { const u = el("button", "up", nFiles ? "📎 Tambah resit" : "📎 Upload resit"); u.type = "button"; u.onclick = () => pickReceipt(b); x.append(u); }
+  if (!busy && !rec && similarRecords(b, payMonth).length) { const lk = el("button", null, "🔗 Pautkan resit sedia ada"); lk.type = "button"; lk.onclick = () => openLinkPicker(b, row); x.append(lk); }
   if (nFiles) {
     rec.files.forEach((f, i) => { const a = el("a", null, nFiles > 1 ? `Resit ${i + 1}` : "Lihat resit"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; x.append(a); });
   }
@@ -1506,6 +1512,49 @@ function billRow(it) {
   row.append(tick, m, el("div", "ba", amt != null && !Number.isNaN(Number(amt)) ? "RM " + rm(amt) : "—"));
   return row;
 }
+/* ---------- Pautkan rekod sedia ada kepada bayaran (elak resit berganda) ---------- */
+function similarRecords(b, key) {
+  const ref = `${key}-15`;
+  return records
+    .filter(r => !r.bayaranId && Math.abs(daysBetween(r.tarikh, ref)) <= 120)
+    .map(r => {
+      let score = 0;
+      if (r.jenis === b.jenis) score += 3; else if (r.kumpulan === b.kumpulan) score += 1;
+      if (b.jumlah != null && r.jumlah != null && Math.abs(Number(r.jumlah) - Number(b.jumlah)) <= 1) score += 3;
+      if (b.plat && r.plat === b.plat) score += 2;
+      const nm = (b.nama || "").toLowerCase().split(/\s+/).filter(w => w.length > 2);
+      if (nm.some(w => (r.tajuk || "").toLowerCase().includes(w))) score += 1;
+      return {r, score};
+    })
+    .filter(x => x.score > 0)
+    .sort((a, c) => c.score - a.score || c.r.tarikh.localeCompare(a.r.tarikh));
+}
+function linkRecord(b, key, rec) {
+  optimistic(d => {
+    d.records = d.records.map(r => r.id === rec.id ? {...r, bayaranId: b.id, bulan: key} : r);
+    (d.paid[key] ||= {})[b.id] = {tarikh: d.paid[key]?.[b.id]?.tarikh || rec.tarikh, jumlah: rec.jumlah ?? b.jumlah ?? null, recordId: rec.id};
+    return d;
+  });
+}
+function openLinkPicker(b, rowEl) {
+  document.querySelectorAll(".linkpick").forEach(x => x.remove());
+  const key = payMonth, list = similarRecords(b, key), box = el("div", "linkpick");
+  box.append(el("b", null, `Pautkan resit sedia ada untuk "${b.nama}"`));
+  if (!list.length) box.append(el("p", "hint", "Tiada rekod sesuai dalam 4 bulan terakhir yang belum dipautkan. Guna 📎 Upload resit."));
+  list.slice(0, 8).forEach(({r}) => {
+    const btn = el("button", "sharebtn"); btn.type = "button";
+    btn.append(el("b", null, `${r.tajuk || r.jenis}${r.jumlah != null ? " · RM " + rm(r.jumlah) : ""}`),
+               el("span", null, `${dmy(r.tarikh)} · ${r.jenis} · ${(r.files || []).length} fail`));
+    btn.onclick = async () => {
+      try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+      box.remove(); linkRecord(b, key, r);
+    };
+    box.append(btn);
+  });
+  const c = el("button", "link", "Tutup"); c.type = "button"; c.onclick = () => box.remove(); box.append(c);
+  rowEl.after(box);
+}
+
 /* ---------- Upload resit terus pada bayaran ---------- */
 const uploadingBills = new Set();
 let pickTarget = null;
@@ -1519,6 +1568,15 @@ async function pickReceipt(b) {
     try { await login(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
     alert("Sudah log masuk. Tekan 📎 sekali lagi untuk pilih resit.");
     return;
+  }
+  if (!linkedRecord(b, payMonth)) {
+    const sim = similarRecords(b, payMonth).filter(x => x.score >= 5);
+    if (sim.length) {
+      const r = sim[0].r;
+      if (confirm(`Resit untuk "${b.nama}" mungkin dah ada:\n\n${r.tajuk || r.jenis} · RM ${rm(r.jumlah)} · ${dmy(r.tarikh)} (${(r.files || []).length} fail)\n\nOK = pautkan rekod itu (tiada resit berganda)\nCancel = upload resit baru`)) {
+        linkRecord(b, payMonth, r); return;
+      }
+    }
   }
   pickTarget = {bill: b, month: payMonth};
   const inp = $("#billFile"); inp.value = ""; inp.click();

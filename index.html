@@ -65,6 +65,19 @@
   .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink);margin:6px 0;line-height:1.35}
   .chk input{width:18px;height:18px;margin:1px 0 0;flex:none}
   #checkStatus{margin-top:6px}
+  .svcgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+  .svcgrid .chk{margin:4px 0}
+  .svc{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+  .svc .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .svcrow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed var(--line);font-size:13px}
+  .svc .s,.svcrow .s{font-size:12px;color:var(--muted)}
+  .svc .t{font-weight:600}
+  .svc .amt{white-space:nowrap;font-weight:700}
+  .svcrow>div:first-child{flex:1;min-width:0}
+  .svcrow .pill{flex:none;align-self:flex-start;white-space:nowrap;margin:0}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .acts a,.acts button{font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--brand);background:#fff;color:var(--brand);text-decoration:none;cursor:pointer}
+  #alertBanner{cursor:pointer;margin:0 0 10px}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
 </style>
@@ -85,6 +98,7 @@
   </div>
 
   <div id="app" class="hidden">
+    <div id="alertBanner" class="msg"></div>
     <div class="tabs">
       <button data-tab="add" class="on">+ Tambah</button>
       <button data-tab="list">Senarai</button>
@@ -125,6 +139,11 @@
           <div data-field="odo"><label for="f-odo">Odometer (km)</label><input id="f-odo" type="number" inputmode="numeric" min="0"></div>
         </div>
         <div data-field="tamat"><label for="f-tamat" id="tamatLabel">Tarikh tamat</label><input id="f-tamat" type="date"></div>
+        <div data-field="servis"><label>Kerja yang dibuat / ditukar</label><div id="svcList" class="svcgrid"></div></div>
+        <div data-field="next" class="row">
+          <div><label for="f-nextOdo">Servis seterusnya (km)</label><input id="f-nextOdo" type="number" inputmode="numeric" min="0" placeholder="ikut sticker"></div>
+          <div><label for="f-nextTarikh">atau tarikh</label><input id="f-nextTarikh" type="date"></div>
+        </div>
 
         <fieldset>
           <legend>Cukai</legend>
@@ -222,10 +241,11 @@ const GROUPS = [
     {name:"Ujian / saringan kesihatan", title:"Klinik / makmal", tax:"Pemeriksaan & saringan kesihatan"},
     {name:"Vaksin", title:"Klinik", tax:"Vaksin"}]},
   {name:"Kereta", icon:"🚗", types:[
-    {name:"Servis / repair", fields:["plat","odo"], title:"Bengkel"},
+    {name:"Servis / repair", fields:["plat","odo","servis","next"], title:"Bengkel", hint:"Tanda kerja yang dibuat. Isi juga servis seterusnya jika ada sticker bengkel."},
     {name:"Roadtax", fields:["plat","tamat"], title:"JPJ / MyEG / ejen", tamat:"Roadtax tamat"},
     {name:"Insurans kereta", fields:["plat","tamat"], title:"Syarikat insurans", tamat:"Polisi tamat"},
-    {name:"Tayar / bateri", fields:["plat","odo"], title:"Kedai"},
+    {name:"Tayar / bateri", fields:["plat","odo","servis"], title:"Kedai", hint:"Tanda apa yang ditukar, cth. Tayar, Bateri, Alignment."},
+    {name:"Catat odometer", fields:["plat","odo"], title:"Catatan (pilihan)", hint:"Kemas kini bacaan odometer supaya peringatan servis lebih tepat. Jumlah tidak perlu."},
     {name:"Saman", fields:["plat"], title:"PDRM / JPJ / majlis"},
     {name:"Lain-lain kereta", fields:["plat","odo"], title:"Kedai / tempat"}]},
   {name:"Rumah & bil", icon:"🏠", types:[
@@ -351,16 +371,112 @@ function expiries(recs, today = localISO()) {
     return {r, days: d, status: d < 0 ? "exp" : d <= CONFIG.remindDays ? "soon" : "ok"};
   }).sort((a, b) => a.r.tamat.localeCompare(b.r.tamat));
 }
-function carSummary(recs, year) {
-  const cars = new Map();
-  for (const r of recs.filter(r => r.kumpulan === "Kereta" && r.plat)) {
-    const c = cars.get(r.plat) || {plat: r.plat, lastService: null, maxOdo: null, spentYear: 0};
-    if (r.jenis === "Servis / repair" && (!c.lastService || r.tarikh > c.lastService.tarikh)) c.lastService = r;
-    if (r.odo != null && (c.maxOdo == null || r.odo > c.maxOdo)) c.maxOdo = r.odo;
-    if (inYear(r, year)) c.spentYear += Number(r.jumlah) || 0;
-    cars.set(r.plat, c);
+/* ---------- Servis kereta ----------
+   Selang lalai (km / bulan). UBAH ikut buku manual kereta anda.
+   km: null = ikut masa sahaja; bulan: null = ikut km sahaja. */
+const SERVICE_ITEMS = [
+  {id: "oil",       n: "Minyak enjin",               km: 10000, bulan: 6},
+  {id: "oilfilter", n: "Penapis minyak",             km: 10000, bulan: 6},
+  {id: "airfilter", n: "Penapis udara",              km: 20000, bulan: 12},
+  {id: "cabin",     n: "Penapis aircond",            km: 20000, bulan: 12},
+  {id: "rotation",  n: "Putaran tayar",              km: 10000, bulan: null},
+  {id: "align",     n: "Alignment & balancing",      km: 10000, bulan: 12},
+  {id: "brakefront",n: "Pad brek depan",             km: 40000, bulan: null},
+  {id: "brakerear", n: "Pad / kasut brek belakang",  km: 60000, bulan: null},
+  {id: "brakefluid",n: "Minyak brek",                km: 40000, bulan: 24},
+  {id: "gear",      n: "Minyak gear (ATF/CVT)",      km: 40000, bulan: 24},
+  {id: "coolant",   n: "Air radiator (coolant)",     km: 40000, bulan: 24},
+  {id: "spark",     n: "Palam pencucuh (plug)",      km: 40000, bulan: null},
+  {id: "belt",      n: "Tali sawat / timing belt",   km: 100000, bulan: 60},
+  {id: "tyres",     n: "Tayar (tukar baru)",         km: 50000, bulan: 60},
+  {id: "battery",   n: "Bateri",                     km: null,  bulan: 24},
+  {id: "wiper",     n: "Bilah wiper",                km: null,  bulan: 12}
+];
+const SERVICE_SOON_KM = 1000; // amaran "hampir" bila tinggal ≤ 1,000 km
+
+function addMonths(iso, m) {
+  const [y, mo, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, mo - 1 + m, 1));
+  const last = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+  dt.setUTCDate(Math.min(d, last));
+  return dt.toISOString().slice(0, 10);
+}
+function addDays(iso, n) {
+  const [y, mo, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, mo - 1, d + Math.round(n))).toISOString().slice(0, 10);
+}
+function serviceNames(ids) { return (ids || []).map(id => SERVICE_ITEMS.find(s => s.id === id)?.n || id); }
+function statusOf(kmLeft, daysLeft) {
+  if ((kmLeft != null && kmLeft < 0) || (daysLeft != null && daysLeft < 0)) return "exp";
+  if ((kmLeft != null && kmLeft <= SERVICE_SOON_KM) || (daysLeft != null && daysLeft <= CONFIG.remindDays)) return "soon";
+  return "ok";
+}
+/* Status servis bagi setiap kereta: odometer anggaran, item yang perlu ditukar, dan sticker bengkel. */
+function carStatus(recs, year, today = localISO()) {
+  const byPlat = new Map();
+  for (const r of recs) if (r.kumpulan === "Kereta" && r.plat) (byPlat.get(r.plat) || byPlat.set(r.plat, []).get(r.plat)).push(r);
+  const out = [];
+  for (const [plat, list] of byPlat) {
+    list.sort((a, b) => a.tarikh.localeCompare(b.tarikh) || (a.dibuat || "").localeCompare(b.dibuat || ""));
+    const odoRecs = list.filter(r => r.odo != null);
+    let lastOdo = null, lastOdoDate = null, rate = null, projOdo = null;
+    if (odoRecs.length) {
+      const top = odoRecs.reduce((a, b) => (b.odo > a.odo ? b : a));
+      lastOdo = top.odo; lastOdoDate = top.tarikh;
+      const first = odoRecs[0], span = daysBetween(first.tarikh, top.tarikh);
+      if (span >= 30 && top.odo > first.odo) rate = (top.odo - first.odo) / span; // km sehari
+      const since = Math.max(daysBetween(lastOdoDate, today), 0);
+      projOdo = Math.round(lastOdo + (rate ? rate * since : 0));
+    }
+    const kmToDate = kmLeft => (rate && kmLeft != null ? addDays(today, Math.max(kmLeft, 0) / rate) : null);
+    const items = [];
+    for (const s of SERVICE_ITEMS) {
+      const last = [...list].reverse().find(r => (r.servis || []).includes(s.id));
+      if (!last) continue;
+      const dueKm = s.km != null && last.odo != null ? last.odo + s.km : null;
+      const dueDate = s.bulan != null ? addMonths(last.tarikh, s.bulan) : null;
+      const kmLeft = dueKm != null && projOdo != null ? dueKm - projOdo : null;
+      const daysLeft = dueDate ? daysBetween(today, dueDate) : null;
+      const est = [dueDate, kmToDate(kmLeft)].filter(Boolean).sort()[0] || null;
+      items.push({item: s, last, dueKm, dueDate, kmLeft, daysLeft, est, status: statusOf(kmLeft, daysLeft)});
+    }
+    const order = {exp: 0, soon: 1, ok: 2};
+    items.sort((a, b) => order[a.status] - order[b.status] || (a.est || "9").localeCompare(b.est || "9"));
+    // sticker bengkel daripada servis terakhir
+    const lastSvc = [...list].reverse().find(r => r.jenis === "Servis / repair");
+    let sticker = null;
+    if (lastSvc && (lastSvc.nextOdo != null || lastSvc.nextTarikh)) {
+      const kmLeft = lastSvc.nextOdo != null && projOdo != null ? lastSvc.nextOdo - projOdo : null;
+      const daysLeft = lastSvc.nextTarikh ? daysBetween(today, lastSvc.nextTarikh) : null;
+      sticker = {km: lastSvc.nextOdo ?? null, date: lastSvc.nextTarikh || null, kmLeft, daysLeft,
+                 est: [lastSvc.nextTarikh, kmToDate(kmLeft)].filter(Boolean).sort()[0] || null,
+                 status: statusOf(kmLeft, daysLeft)};
+    }
+    const nextDate = [sticker?.est, ...items.map(i => i.est)].filter(Boolean).sort()[0] || null;
+    out.push({plat, lastOdo, lastOdoDate, rate, projOdo, items, sticker, lastSvc, nextDate,
+              spentYear: list.filter(r => inYear(r, year)).reduce((a, r) => a + (Number(r.jumlah) || 0), 0)});
   }
-  return [...cars.values()].sort((a, b) => a.plat.localeCompare(b.plat));
+  return out.sort((a, b) => a.plat.localeCompare(b.plat));
+}
+function alertCount(recs, today = localISO()) {
+  const year = today.slice(0, 4);
+  let n = expiries(recs, today).filter(x => x.status !== "ok").length;
+  for (const c of carStatus(recs, year, today)) {
+    n += c.items.filter(i => i.status !== "ok").length;
+    if (c.sticker && c.sticker.status !== "ok") n++;
+  }
+  return n;
+}
+function calendarLink(c, today = localISO()) {
+  const date = c.nextDate && c.nextDate > today ? c.nextDate : addDays(today, 1);
+  const due = c.items.filter(i => i.status !== "ok" || i.est === c.nextDate).map(i => i.item.n);
+  const details = [`Servis kereta ${c.plat}.`, due.length ? "Perlu diperiksa/ditukar: " + due.join(", ") + "." : "",
+    c.sticker?.km ? `Sticker bengkel: ${c.sticker.km.toLocaleString("en-MY")} km.` : "", "Dijana oleh app Rekod Peribadi."].filter(Boolean).join("\n");
+  const ymd = s => s.replace(/-/g, "");
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+    "&text=" + encodeURIComponent(`🚗 Servis kereta ${c.plat}`) +
+    "&dates=" + ymd(date) + "/" + ymd(addDays(date, 1)) +
+    "&details=" + encodeURIComponent(details);
 }
 function healthSummary(recs, year) {
   const yr = recs.filter(r => inYear(r, year) && r.kumpulan === "Kesihatan");
@@ -376,16 +492,17 @@ function safeName(s) {
 }
 function matches(r, text) {
   if (!text) return true;
-  const hay = [r.tajuk, r.jenis, r.kumpulan, r.plat, r.ubat, r.nota, r.cukai].filter(Boolean).join(" ").toLowerCase();
+  const hay = [r.tajuk, r.jenis, r.kumpulan, r.plat, r.ubat, r.nota, r.cukai, ...serviceNames(r.servis)].filter(Boolean).join(" ").toLowerCase();
   return text.toLowerCase().split(/\s+/).every(w => hay.includes(w));
 }
 function toCSV(recs) {
   const esc = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = ["Tarikh","Kumpulan","Jenis","Tajuk","Jumlah (RM)","Kategori cukai","e-Invois","No. plat","Odometer","Tarikh tamat","MC mula","MC tamat","Hari MC","Ubat","Nota","Fail","Status syarat cukai"];
+  const head = ["Tarikh","Kumpulan","Jenis","Tajuk","Jumlah (RM)","Kategori cukai","e-Invois","No. plat","Odometer","Tarikh tamat","MC mula","MC tamat","Hari MC","Ubat","Nota","Fail","Status syarat cukai","Kerja servis","Servis seterusnya (km)","Servis seterusnya (tarikh)"];
   const rows = recs.map(r => [r.tarikh, r.kumpulan, r.jenis, r.tajuk, r.jumlah == null ? "" : Number(r.jumlah).toFixed(2),
     r.cukai || "", r.cukai ? r.einvois : "", r.plat, r.odo, r.tamat, r.mcMula, r.mcTamat, mcDays(r) || "", r.ubat, r.nota,
     (r.files || []).map(f => f.url).join(" "),
-    r.cukai ? (missingChecks(r).length ? "Perlu semak: " + missingChecks(r).map(c => c.t).join("; ") : "Lengkap") : ""]);
+    r.cukai ? (missingChecks(r).length ? "Perlu semak: " + missingChecks(r).map(c => c.t).join("; ") : "Lengkap") : "",
+    serviceNames(r.servis).join("; "), r.nextOdo, r.nextTarikh]);
   return "﻿" + [head, ...rows].map(r => r.map(esc).join(",")).join("\r\n");
 }
 
@@ -577,6 +694,10 @@ function fillSelects() {
   GROUPS.forEach(g => { $("#f-group").add(new Option(`${g.icon} ${g.name}`, g.name)); $("#filterGroup").add(new Option(`${g.icon} ${g.name}`, g.name)); });
   $("#filterGroup").add(new Option("🧾 Dituntut cukai", "__tax"));
   $("#filterGroup").add(new Option("⚠ Cukai: perlu semak", "__check"));
+  SERVICE_ITEMS.forEach(s => {
+    const row = el("label", "chk"), cb = el("input"); cb.type = "checkbox"; cb.value = s.id;
+    row.append(cb, el("span", null, s.n)); $("#svcList").append(row);
+  });
   $("#f-tax").add(new Option("Tidak dituntut", ""));
   TAX.forEach(c => $("#f-tax").add(new Option(c.name, c.name)));
   $("#f-date").value = localISO();
@@ -631,6 +752,8 @@ function recordDetails(r) {
   if (r.ubat) bits.push(r.ubat);
   if (r.mcMula) bits.push(`MC ${mcDays(r)} hari (${dmy(r.mcMula)}–${dmy(r.mcTamat)})`);
   if (r.tamat) bits.push("tamat " + dmy(r.tamat));
+  if (r.servis) bits.push("Kerja: " + serviceNames(r.servis).join(", "));
+  if (r.nextOdo != null || r.nextTarikh) bits.push("Seterusnya " + [r.nextOdo != null ? r.nextOdo.toLocaleString("en-MY") + " km" : "", r.nextTarikh ? dmy(r.nextTarikh) : ""].filter(Boolean).join(" / "));
   if (r.nota) bits.push(r.nota);
   return bits.join(" · ");
 }
@@ -682,21 +805,61 @@ function renderRemind() {
     d.append(main, pill(label, status === "exp" ? "exp" : status === "soon" ? "soon" : "okp"));
     box.append(d);
   }
-  // Kereta
+  // Kereta: status servis
   const cbox = $("#cars"); cbox.innerHTML = "";
-  const cars = carSummary(records, y);
-  if (!cars.length) cbox.append(el("p", "hint", "Tiada rekod kereta lagi."));
+  const cars = carStatus(records, y);
+  if (!cars.length) cbox.append(el("p", "hint", "Tiada rekod kereta lagi. Tambah rekod Kereta → Servis / repair dan tanda kerja yang dibuat."));
+  const km = n => n.toLocaleString("en-MY") + " km";
   for (const c of cars) {
-    const d = el("div", "item"), main = el("div", "main");
-    main.append(el("div", "t", "🚗 " + c.plat));
-    const ls = c.lastService;
-    main.append(el("div", "s", ls ? `Servis terakhir ${dmy(ls.tarikh)}${ls.odo != null ? " pada " + ls.odo.toLocaleString("en-MY") + " km" : ""} · ${ls.tajuk || ""}` : "Belum ada rekod servis"));
-    if (c.maxOdo != null) main.append(el("div", "s", `Odometer terkini direkod: ${c.maxOdo.toLocaleString("en-MY")} km`));
-    d.append(main, el("div", "amt", `RM ${rm(c.spentYear)}`));
-    d.title = `Belanja ${y}`;
-    cbox.append(d);
+    const card = el("div", "svc"), hd = el("div", "hd"), left = el("div");
+    left.append(el("div", "t", "🚗 " + c.plat));
+    if (c.lastOdo != null) left.append(el("div", "s",
+      `Odometer direkod ${km(c.lastOdo)} (${dmy(c.lastOdoDate)})` + (c.rate && c.projOdo !== c.lastOdo ? ` · anggaran sekarang ±${km(c.projOdo)}` : "")));
+    else left.append(el("div", "s", "Tiada bacaan odometer. Isi odometer semasa servis supaya peringatan ikut km."));
+    if (c.lastSvc) left.append(el("div", "s", `Servis terakhir ${dmy(c.lastSvc.tarikh)}${c.lastSvc.tajuk ? " · " + c.lastSvc.tajuk : ""}`));
+    hd.append(left, el("div", "amt", "RM " + rm(c.spentYear)));
+    card.append(hd);
+    const label = (st, kmLeft, daysLeft) => {
+      // tunjuk yang paling mendesak sahaja supaya ringkas
+      const kmOver = kmLeft != null && kmLeft < 0, dOver = daysLeft != null && daysLeft < 0;
+      const parts = [];
+      if (kmOver || dOver) {
+        if (kmOver) parts.push(`lewat ${km(-kmLeft)}`);
+        if (dOver) parts.push(`lewat ${-daysLeft} hari`);
+      } else {
+        if (kmLeft != null) parts.push(`${km(kmLeft)}`);
+        if (daysLeft != null) parts.push(`${daysLeft} hari`);
+        parts[parts.length - 1] += " lagi";
+      }
+      return pill((st === "exp" ? "⚠ " : "") + parts.join(" / "), st === "exp" ? "exp" : st === "soon" ? "soon" : "okp");
+    };
+    if (c.sticker) {
+      const row = el("div", "svcrow"), l = el("div");
+      l.append(el("div", null, "🏷️ Servis seterusnya (sticker bengkel)"),
+               el("div", "s", [c.sticker.km != null ? km(c.sticker.km) : "", c.sticker.date ? dmy(c.sticker.date) : ""].filter(Boolean).join(" atau ")));
+      row.append(l, label(c.sticker.status, c.sticker.kmLeft, c.sticker.daysLeft));
+      card.append(row);
+    }
+    if (!c.items.length) card.append(el("p", "hint", "Belum ada kerja servis ditanda. Ubah rekod servis dan tanda kerja yang dibuat (minyak enjin, penapis, brek…)."));
+    for (const i of c.items) {
+      const row = el("div", "svcrow"), l = el("div");
+      const due = [i.dueKm != null ? km(i.dueKm) : "", i.dueDate ? dmy(i.dueDate) : ""].filter(Boolean).join(" atau ");
+      l.append(el("div", null, i.item.n),
+               el("div", "s", `Terakhir ${dmy(i.last.tarikh)}${i.last.odo != null ? " · " + km(i.last.odo) : ""} → seterusnya ${due}`));
+      row.append(l, label(i.status, i.kmLeft, i.daysLeft));
+      card.append(row);
+    }
+    const acts = el("div", "acts");
+    const upd = el("button", null, "Kemas kini odometer"); upd.type = "button"; upd.onclick = () => quickOdometer(c);
+    acts.append(upd);
+    if (c.nextDate || c.sticker || c.items.length) {
+      const a = el("a", null, "📅 Ingatkan di Google Calendar" + (c.nextDate ? ` (${dmy(c.nextDate > localISO() ? c.nextDate : addDays(localISO(), 1))})` : ""));
+      a.href = calendarLink(c); a.target = "_blank"; a.rel = "noopener"; acts.append(a);
+    }
+    card.append(acts);
+    cbox.append(card);
   }
-  if (cars.length) cbox.append(el("p", "hint", `Jumlah di kanan = belanja kereta dalam ${y}.`));
+  if (cars.length) cbox.append(el("p", "hint", `RM di kanan = belanja kereta dalam ${y}. Selang servis ialah anggaran umum: ikut buku manual kereta anda atau sticker bengkel.`));
   // Kesihatan
   const h = healthSummary(records, y), hb = $("#health"); hb.innerHTML = "";
   $("#healthYear").textContent = `(${y})`;
@@ -726,7 +889,29 @@ function renderTax() {
   tr.append(el("td", null, "Jumlah"), el("td", "num", rm(tot)), el("td", "num", rm(claim)), el("td"));
   body.append(tr);
 }
-function renderAll() { renderList(); renderRemind(); renderTax(); refreshPlates(); }
+function renderAlerts() {
+  const n = alertCount(records), b = $("#alertBanner");
+  $('[data-tab="remind"]').textContent = n ? `Peringatan (${n})` : "Peringatan";
+  if (n) { b.className = "msg info"; b.textContent = `🔔 ${n} peringatan: servis kereta / tarikh tamat yang perlu diberi perhatian. Tekan untuk lihat.`; }
+  else { b.className = "msg"; b.textContent = ""; }
+}
+function renderAll() { renderList(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); }
+
+async function quickOdometer(c) {
+  const ans = prompt(`Bacaan odometer sekarang untuk ${c.plat} (km):`, c.projOdo != null ? String(c.projOdo) : "");
+  if (ans == null) return;
+  const odo = Math.round(Number(String(ans).replace(/[,\s]/g, "")));
+  if (!(odo > 0)) return alert("Nombor odometer tidak sah.");
+  if (c.lastOdo != null && odo < c.lastOdo && !confirm(`Bacaan ini lebih rendah daripada rekod terakhir (${c.lastOdo.toLocaleString("en-MY")} km). Simpan juga?`)) return;
+  try {
+    await ensureLogin();
+    const r = {id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
+      tarikh: localISO(), kumpulan: "Kereta", jenis: "Catat odometer", tajuk: "Bacaan odometer", plat: c.plat, odo,
+      jumlah: null, cukai: null, einvois: null, nota: "", files: [], dibuat: new Date().toISOString()};
+    await updateRecords(cur => [...cur, r]);
+    renderAll();
+  } catch (e) { alert("Gagal simpan: " + e.message); }
+}
 
 async function loadData() {
   $("#list").innerHTML = ""; $("#list").append(el("p", "hint", "Memuatkan…"));
@@ -752,6 +937,8 @@ function readForm() {
   if (f.includes("plat") && val("#f-plat")) r.plat = val("#f-plat").toUpperCase().replace(/\s+/g, "");
   if (f.includes("odo") && val("#f-odo")) r.odo = Math.round(Number(val("#f-odo")));
   if (f.includes("tamat") && val("#f-tamat")) r.tamat = val("#f-tamat");
+  if (f.includes("servis")) { const sv = [...document.querySelectorAll("#svcList input:checked")].map(cb => cb.value); if (sv.length) r.servis = sv; }
+  if (f.includes("next")) { if (val("#f-nextOdo")) r.nextOdo = Math.round(Number(val("#f-nextOdo"))); if (val("#f-nextTarikh")) r.nextTarikh = val("#f-nextTarikh"); }
   return r;
 }
 function validate(r) {
@@ -760,6 +947,9 @@ function validate(r) {
   if (r.cukai && !(r.jumlah > 0)) return "Isi jumlah untuk rekod yang dituntut cukai.";
   if (r.jenis === "MC (cuti sakit)" && (!r.mcMula || !r.mcTamat)) return "Isi tarikh MC mula dan tamat.";
   if (r.mcMula && r.mcTamat && r.mcTamat < r.mcMula) return "Tarikh MC tamat sebelum tarikh mula.";
+  if (r.kumpulan === "Kereta" && (r.servis || r.jenis === "Catat odometer") && !r.plat) return "Isi no. plat.";
+  if (r.jenis === "Catat odometer" && r.odo == null) return "Isi bacaan odometer.";
+  if (r.nextOdo != null && r.odo != null && r.nextOdo <= r.odo) return "Servis seterusnya (km) mesti lebih besar daripada odometer sekarang.";
   if (!r.tajuk && !r.plat && !r.ubat) return `Isi "${$("#titleLabel").textContent}".`;
   return null;
 }
@@ -778,6 +968,8 @@ function startEdit(r) {
   set("#f-date", r.tarikh); set("#f-amt", r.jumlah); set("#f-title", r.tajuk); set("#f-note", r.nota);
   set("#f-ubat", r.ubat); set("#f-mcMula", r.mcMula); set("#f-mcTamat", r.mcTamat);
   set("#f-plat", r.plat); set("#f-odo", r.odo); set("#f-tamat", r.tamat);
+  set("#f-nextOdo", r.nextOdo); set("#f-nextTarikh", r.nextTarikh);
+  document.querySelectorAll("#svcList input").forEach(cb => { cb.checked = (r.servis || []).includes(cb.value); });
   $("#f-tax").value = r.cukai || ""; onTaxChange(r.syaratOk || []);
   $("#f-ei").value = r.einvois === "Ya" ? "Ya" : "Tidak";
   // fail sedia ada, dengan pilihan untuk buang
@@ -905,6 +1097,7 @@ function switchTab(tab) {
 }
 function bindUI() {
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $("#alertBanner").onclick = () => switchTab("remind");
   $("#cancelEdit").onclick = () => { endEdit(); switchTab("list"); };
   $("#form").onsubmit = saveRecord;
   $("#f-group").onchange = onGroupChange;

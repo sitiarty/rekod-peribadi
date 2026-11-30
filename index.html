@@ -58,6 +58,10 @@
   #previews{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   #previews img{height:70px;border-radius:6px}
   #previews span{font-size:12px;padding:4px 8px;background:var(--bg);border-radius:6px}
+  .filerow{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--ink);margin:4px 0}
+  .filerow input{width:auto;margin:0}
+  .filerow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+  .filerow span{white-space:nowrap}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
 </style>
@@ -87,7 +91,7 @@
 
     <!-- TAMBAH -->
     <section id="tab-add" class="card">
-      <h2>Rekod baru</h2>
+      <h2 id="formTitle">Rekod baru</h2>
       <form id="form" novalidate>
         <div class="row">
           <div><label for="f-group">Kumpulan</label><select id="f-group"></select></div>
@@ -95,7 +99,8 @@
         </div>
         <div id="typeHint" class="hint"></div>
 
-        <label for="f-file">Gambar / PDF (boleh lebih dari satu)</label>
+        <div id="existingWrap" class="hidden"><label>Fail sedia ada (tanda untuk buang)</label><div id="existingFiles"></div></div>
+        <label for="f-file" id="fileLabel">Gambar / PDF (boleh lebih dari satu)</label>
         <input id="f-file" type="file" accept="image/*,application/pdf" multiple>
         <div id="previews"></div>
 
@@ -130,6 +135,7 @@
         <label for="f-note">Nota (pilihan)</label>
         <textarea id="f-note" maxlength="500"></textarea>
         <button class="btn" id="saveBtn" type="submit">Simpan ke Google Drive</button>
+        <button class="btn ghost hidden" id="cancelEdit" type="button">Batal</button>
         <div id="saveMsg" class="msg"></div>
       </form>
     </section>
@@ -223,7 +229,8 @@ const GROUPS = [
     {name:"Sewa / ansuran", title:"Tuan rumah / bank"},
     {name:"Repair rumah", title:"Kontraktor / kedai"}]},
   {name:"Pendidikan", icon:"🎓", types:[
-    {name:"Yuran pengajian", title:"Universiti", tax:"Yuran pendidikan sendiri"},
+    {name:"Yuran pengajian", title:"Universiti", tax:"Yuran pendidikan sendiri", hint:"Yuran pengajian anda sendiri (cth. MSc). Untuk anak, guna jenis taska / tadika."},
+    {name:"Yuran taska / tadika anak", title:"Taska / tadika", tax:"Taska / tadika anak", hint:"Anak 6 tahun ke bawah, taska/tadika berdaftar. Had RM3,000 setahun."},
     {name:"Buku / bahan", title:"Kedai", tax:GH},
     {name:"Kursus", title:"Penganjur"}]},
   {name:"Insurans & kewangan", icon:"🛡️", types:[
@@ -578,6 +585,7 @@ function renderList() {
       const a = el("a", "link", (r.files.length > 1 ? `Fail ${i + 1}` : "Lihat fail"));
       a.href = f.url; a.target = "_blank"; a.rel = "noopener"; acts.append(a);
     });
+    const ed = el("button", "link", "Ubah"); ed.onclick = () => startEdit(r); acts.append(ed);
     const del = el("button", "link del", "Padam"); del.onclick = () => removeRecord(r); acts.append(del);
     main.append(s, acts);
     d.append(main, el("div", "amt", r.jumlah ? "RM " + rm(r.jumlah) : ""));
@@ -672,6 +680,75 @@ function validate(r) {
   return null;
 }
 
+/* ---------- Mod ubah (edit) ---------- */
+let editing = null; // rekod asal yang sedang diubah, atau null untuk rekod baru
+
+function startEdit(r) {
+  editing = r;
+  $("#form").reset(); $("#previews").innerHTML = ""; $("#saveMsg").className = "msg";
+  const g = GROUPS.find(x => x.name === r.kumpulan) ? r.kumpulan : "Lain-lain";
+  $("#f-group").value = g; onGroupChange();
+  if (!findType(g, r.jenis)) $("#f-type").add(new Option(r.jenis + " (lama)", r.jenis)); // jenis yang dah tiada dalam senarai
+  $("#f-type").value = r.jenis; onTypeChange();
+  const set = (id, v) => { $(id).value = v == null ? "" : v; };
+  set("#f-date", r.tarikh); set("#f-amt", r.jumlah); set("#f-title", r.tajuk); set("#f-note", r.nota);
+  set("#f-ubat", r.ubat); set("#f-mcMula", r.mcMula); set("#f-mcTamat", r.mcTamat);
+  set("#f-plat", r.plat); set("#f-odo", r.odo); set("#f-tamat", r.tamat);
+  $("#f-tax").value = r.cukai || ""; onTaxChange();
+  $("#f-ei").value = r.einvois === "Ya" ? "Ya" : "Tidak";
+  // fail sedia ada, dengan pilihan untuk buang
+  const box = $("#existingFiles"); box.innerHTML = "";
+  (r.files || []).forEach((f, i) => {
+    const row = el("label", "filerow");
+    const cb = el("input"); cb.type = "checkbox"; cb.dataset.fileId = f.id;
+    const a = el("a", "link", f.name || `Fail ${i + 1}`); a.href = f.url; a.target = "_blank"; a.rel = "noopener";
+    a.title = f.name || "";
+    row.append(cb, el("span", null, ` Buang · Fail ${i + 1}: `), a);
+    box.append(row);
+  });
+  $("#existingWrap").classList.toggle("hidden", !(r.files || []).length);
+  $("#formTitle").textContent = "Ubah rekod";
+  $("#saveBtn").textContent = "Kemas kini";
+  $("#cancelEdit").classList.remove("hidden");
+  $("#fileLabel").textContent = "Tambah gambar / PDF baru (pilihan)";
+  switchTab("add");
+  window.scrollTo(0, 0);
+}
+function endEdit() {
+  editing = null;
+  $("#existingFiles").innerHTML = ""; $("#existingWrap").classList.add("hidden");
+  $("#formTitle").textContent = "Rekod baru";
+  $("#saveBtn").textContent = "Simpan ke Google Drive";
+  $("#cancelEdit").classList.add("hidden");
+  $("#fileLabel").textContent = "Gambar / PDF (boleh lebih dari satu)";
+  $("#form").reset(); $("#previews").innerHTML = "";
+  $("#f-date").value = localISO(); onGroupChange();
+}
+
+async function uploadNewFiles(r, startIndex, msg) {
+  const raws = [...$("#f-file").files], out = [];
+  const folder = `${CONFIG.rootFolder}/${r.tarikh.slice(0, 4)}/${safeName(r.kumpulan)}`;
+  const multi = raws.length + startIndex > 1;
+  for (let i = 0; i < raws.length; i++) {
+    show(msg, "info", `Memuat naik fail ${i + 1}/${raws.length}…`);
+    const file = await shrinkImage(raws[i]);
+    const ext = (file.name.match(/\.(\w+)$/) || [, file.type === "application/pdf" ? "pdf" : "jpg"])[1].toLowerCase();
+    const base = [r.tarikh, safeName(r.jenis.split(" (")[0].split(" / ")[0]), safeName(r.plat || r.tajuk || r.ubat || "")].filter(Boolean).join("_");
+    const name = `${base}${r.jumlah ? "_RM" + r.jumlah.toFixed(2) : ""}${multi ? "_" + (startIndex + i + 1) : ""}.${ext}`;
+    const item = await uploadFile(file, folder, name);
+    out.push({id: item.id, url: item.webViewLink, name});
+  }
+  return out;
+}
+async function trashFiles(ids) {
+  let failed = 0;
+  for (const id of ids) {
+    const res = await drive(`${DRIVE}/files/${id}`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({trashed: true})});
+    if (!res.ok && res.status !== 404) failed++;
+  }
+  return failed;
+}
+
 async function saveRecord(ev) {
   ev.preventDefault();
   const btn = $("#saveBtn"), msg = $("#saveMsg");
@@ -680,18 +757,22 @@ async function saveRecord(ev) {
   btn.disabled = true;
   try {
     await ensureLogin(); // borang tidak hilang jika sesi tamat
-    const raws = [...$("#f-file").files];
-    r.files = [];
-    const folder = `${CONFIG.rootFolder}/${r.tarikh.slice(0, 4)}/${safeName(r.kumpulan)}`;
-    for (let i = 0; i < raws.length; i++) {
-      show(msg, "info", `Memuat naik fail ${i + 1}/${raws.length}…`);
-      const file = await shrinkImage(raws[i]);
-      const ext = (file.name.match(/\.(\w+)$/) || [, file.type === "application/pdf" ? "pdf" : "jpg"])[1].toLowerCase();
-      const base = [r.tarikh, safeName(r.jenis.split(" (")[0].split(" / ")[0]), safeName(r.plat || r.tajuk || r.ubat || "")].filter(Boolean).join("_");
-      const name = `${base}${r.jumlah ? "_RM" + r.jumlah.toFixed(2) : ""}${raws.length > 1 ? "_" + (i + 1) : ""}.${ext}`;
-      const item = await uploadFile(file, folder, name);
-      r.files.push({id: item.id, url: item.webViewLink, name});
+    if (editing) {
+      const orig = editing;
+      const removeIds = [...document.querySelectorAll("#existingFiles input:checked")].map(cb => cb.dataset.fileId);
+      const kept = (orig.files || []).filter(f => !removeIds.includes(f.id));
+      const added = await uploadNewFiles(r, kept.length, msg);
+      Object.assign(r, {id: orig.id, dibuat: orig.dibuat, dikemaskini: new Date().toISOString(), files: [...kept, ...added]});
+      show(msg, "info", "Mengemas kini rekod…");
+      let found = false;
+      await updateRecords(cur => cur.map(x => x.id === orig.id ? (found = true, r) : x));
+      if (!found) throw new Error("Rekod ini sudah dipadam dari peranti lain.");
+      const failed = removeIds.length ? await trashFiles(removeIds) : 0;
+      renderAll(); endEdit(); switchTab("list");
+      if (failed) alert(`Rekod dikemas kini, tapi ${failed} fail tidak dapat dibuang.`);
+      return;
     }
+    r.files = await uploadNewFiles(r, 0, msg);
     show(msg, "info", "Menyimpan rekod…");
     r.id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
     r.dibuat = new Date().toISOString();
@@ -709,6 +790,7 @@ async function saveRecord(ev) {
 }
 
 async function removeRecord(r) {
+  if (editing && editing.id === r.id) endEdit();
   const n = (r.files || []).length;
   if (!confirm(`Padam rekod "${r.tajuk || r.jenis}" (${dmy(r.tarikh)})?${n ? `\n${n} fail dalam Google Drive juga akan dibuang ke Sampah.` : ""}`)) return;
   try {
@@ -731,11 +813,13 @@ function downloadCSV() {
   a.download = `rekod-peribadi-${y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+function switchTab(tab) {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+  ["add", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== tab));
+}
 function bindUI() {
-  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    ["add", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
-  });
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $("#cancelEdit").onclick = () => { endEdit(); switchTab("list"); };
   $("#form").onsubmit = saveRecord;
   $("#f-group").onchange = onGroupChange;
   $("#f-type").onchange = onTypeChange;

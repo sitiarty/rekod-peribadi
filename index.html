@@ -26,7 +26,7 @@
   .btn:disabled{opacity:.6}
   .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
   .tabs{display:flex;gap:5px;margin-bottom:12px}
-  .tabs button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--ink)}
+  .tabs button{flex:1;padding:9px 2px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;color:var(--ink);min-width:0}
   .tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   .msg{padding:10px;border-radius:8px;margin-top:10px;font-size:14px;display:none}
   .msg.ok{display:block;background:#ecfdf3;color:var(--ok)}.msg.bad{display:block;background:#fef2f2;color:var(--bad)}.msg.info{display:block;background:#eff6ff;color:var(--brand)}
@@ -77,6 +77,33 @@
   .svcrow .pill{flex:none;align-self:flex-start;white-space:nowrap;margin:0}
   .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   .acts a,.acts button{font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--brand);background:#fff;color:var(--brand);text-decoration:none;cursor:pointer}
+  .monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .monthnav h2{margin:0;text-align:center;flex:1}
+  .monthnav button{font:inherit;font-size:20px;width:40px;height:36px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .payer{margin-top:14px}
+  .payer .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+  .payer .ph b{font-size:15px}
+  .payer .ph span{font-size:12px;color:var(--muted);text-align:right}
+  .bill{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .bill .tick{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:15px;line-height:1;color:var(--ok);cursor:pointer;padding:0}
+  .bill.done .tick{background:var(--ok);border-color:var(--ok);color:#fff}
+  .bill .bm{flex:1;min-width:0}
+  .bill .bn{font-weight:600}
+  .bill.done .bn{color:var(--muted);text-decoration:line-through}
+  .bill .bs{font-size:12px;color:var(--muted)}
+  .bill .ba{font-weight:700;white-space:nowrap;text-align:right}
+  .bill .bx{display:flex;gap:10px;margin-top:2px}
+  .bill .bx button,.bill .bx a{font:inherit;font-size:12px;background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;cursor:pointer}
+  .improw{display:grid;grid-template-columns:22px 1fr 78px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .improw input[type=checkbox]{width:18px;height:18px}
+  .improw .meta{grid-column:2 / span 2;display:flex;gap:6px}
+  .improw .meta select,.improw .meta input{padding:6px;font-size:12px}
+  .improw input.amt{padding:6px;text-align:right}
+  #payBanner{margin-bottom:6px}
+  .einote{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:6px;line-height:1.45}
+  .einote ul{margin:4px 0;padding-left:18px}
+  .einote li{margin:2px 0}
+  #eiTip{display:block;color:var(--brand)}
   #alertBanner{cursor:pointer;margin:0 0 10px}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
@@ -101,6 +128,7 @@
     <div id="alertBanner" class="msg"></div>
     <div class="tabs">
       <button data-tab="add" class="on">+ Tambah</button>
+      <button data-tab="pay">Bayaran</button>
       <button data-tab="list">Senarai</button>
       <button data-tab="remind">Peringatan</button>
       <button data-tab="tax">Cukai</button>
@@ -109,6 +137,7 @@
     <!-- TAMBAH -->
     <section id="tab-add" class="card">
       <h2 id="formTitle">Rekod baru</h2>
+      <div id="payBanner" class="msg"></div>
       <form id="form" novalidate>
         <div class="row">
           <div><label for="f-group">Kumpulan</label><select id="f-group"></select></div>
@@ -152,7 +181,15 @@
           <div id="taxHint" class="hint"></div>
           <div id="checkWrap" class="hidden"><label>Semak syarat (tanda yang dipenuhi)</label><div id="checklist"></div><div id="checkStatus"></div></div>
           <div id="eiWrap" class="hidden"><label for="f-ei">Ada e-Invois?</label>
-            <select id="f-ei"><option value="Tidak">Tidak</option><option value="Ya">Ya</option></select></div>
+            <select id="f-ei"><option value="Tidak">Tidak, resit biasa sahaja</option><option value="Ya">Ya, ada e-Invois</option></select>
+            <div class="einote">
+              <b>Apa maksudnya?</b> e-Invois ialah resit digital yang kedai hantar terus ke sistem LHDN atas nama anda.
+              <ul>
+                <li><b>Pilih "Ya"</b> jika anda <b>beri No. IC</b> kepada kedai semasa bayar <b>dan</b> resit ada <b>kod QR e-Invois</b>, atau anda terima <b>emel e-Invois</b> daripada kedai.</li>
+                <li><b>Pilih "Tidak"</b> untuk resit biasa (tiada kod QR, atau anda tak beri IC). Resit biasa <b>masih sah</b> untuk dituntut, asalkan gambarnya disimpan di sini.</li>
+              </ul>
+              <span id="eiTip"></span>
+            </div></div>
         </fieldset>
 
         <label for="f-note">Nota (pilihan)</label>
@@ -161,6 +198,64 @@
         <button class="btn ghost hidden" id="cancelEdit" type="button">Batal</button>
         <div id="saveMsg" class="msg"></div>
       </form>
+    </section>
+
+    <!-- BAYARAN BULANAN -->
+    <section id="tab-pay" class="card hidden">
+      <div class="monthnav">
+        <button type="button" id="mPrev" aria-label="Bulan sebelum">‹</button>
+        <h2 id="mLabel"></h2>
+        <button type="button" id="mNext" aria-label="Bulan seterusnya">›</button>
+      </div>
+      <div id="payStats" class="stats"></div>
+      <div id="payGroups"></div>
+      <div class="acts">
+        <button type="button" id="addBillBtn">+ Tambah bayaran</button>
+        <button type="button" id="importBtn">📋 Tampal senarai</button>
+      </div>
+
+      <!-- borang bayaran tetap -->
+      <div id="billForm" class="svc hidden">
+        <h3 id="billFormTitle" style="margin-top:0">Bayaran baru</h3>
+        <div class="row">
+          <div><label for="b-nama">Nama bayaran</label><input id="b-nama" maxlength="60" placeholder="cth. Ansuran rumah"></div>
+          <div><label for="b-jumlah">Jumlah (RM)</label><input id="b-jumlah" type="number" inputmode="decimal" step="0.01" min="0" placeholder="kosong = berubah"></div>
+        </div>
+        <div class="row">
+          <div><label for="b-pembayar">Dibayar oleh</label><input id="b-pembayar" maxlength="30" list="payerList" placeholder="cth. Abg / Syg"><datalist id="payerList"></datalist></div>
+          <div><label for="b-hari">Hari bayar (1–31)</label><input id="b-hari" type="number" inputmode="numeric" min="1" max="31" placeholder="pilihan"></div>
+        </div>
+        <div class="row">
+          <div><label for="b-kek">Kekerapan</label>
+            <select id="b-kek"><option value="bulanan">Setiap bulan</option><option value="tahunan">Setahun sekali</option><option value="sekali">Sekali sahaja</option></select></div>
+          <div id="b-bulanWrap"><label for="b-bulan" id="b-bulanLabel">Bulan</label><select id="b-bulan"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="b-group">Kumpulan rekod</label><select id="b-group"></select></div>
+          <div><label for="b-type">Jenis rekod</label><select id="b-type"></select></div>
+        </div>
+        <div><label for="b-plat">No. plat (jika kenderaan)</label><input id="b-plat" maxlength="12" list="platList" autocapitalize="characters"></div>
+        <button class="btn" type="button" id="billSave">Simpan bayaran</button>
+        <button class="btn ghost" type="button" id="billCancel">Batal</button>
+        <button class="btn ghost hidden" type="button" id="billDelete" style="color:var(--bad);border-color:var(--bad)">Padam bayaran ini</button>
+        <div id="billMsg" class="msg"></div>
+      </div>
+
+      <!-- tampal senarai -->
+      <div id="importBox" class="svc hidden">
+        <h3 style="margin-top:0">Tampal senarai bayaran</h3>
+        <p class="hint" style="margin-top:0">Tampal senarai seperti dalam nota/WhatsApp. Satu bayaran sebaris, contoh <i>Rumah 1600 ✅</i>. Baris nama pembayar (cth. <i>Abg 8000</i>) memulakan bahagian baru; nombornya dikira sebagai bajet.</p>
+        <label for="imp-payers">Nama pembayar (asingkan dengan koma)</label>
+        <input id="imp-payers" value="Abg, Syg">
+        <label for="imp-text">Senarai</label>
+        <textarea id="imp-text" rows="10" placeholder="Abg 8000&#10;Rumah 1600 ✅&#10;CRV 1070 ✅&#10;Api&#10;&#10;Syg&#10;SSPN khalish 50 ✅"></textarea>
+        <label class="chk"><input type="checkbox" id="imp-done" checked><span id="imp-doneLabel">Tandakan item ✅ sebagai dah dibayar</span></label>
+        <button class="btn ghost" type="button" id="impParse">Semak senarai</button>
+        <div id="impPreview"></div>
+        <button class="btn hidden" type="button" id="impSave">Simpan semua</button>
+        <button class="btn ghost" type="button" id="impCancel">Tutup</button>
+        <div id="impMsg" class="msg"></div>
+      </div>
     </section>
 
     <!-- SENARAI -->
@@ -203,7 +298,8 @@
 const CONFIG = {
   clientId: "862146739988-6lvoui7t47ve2ecph8utcgvoh1fo7gae.apps.googleusercontent.com",  // dari Google Cloud Console > Clients
   rootFolder: "Rekod Peribadi",                             // folder utama dalam Google Drive
-  remindDays: 30                                            // amaran "hampir tamat" (hari)
+  remindDays: 30,                                           // amaran "hampir tamat" (hari)
+  payMonthFromDay: 25                                       // mulai hari ini (gaji masuk), tab Bayaran tunjuk bulan depan
 };
 /* ==================================================================== */
 
@@ -269,10 +365,13 @@ const GROUPS = [
     {name:"Insurans perubatan", fields:["tamat"], title:"Syarikat", tax:"Insurans pendidikan & perubatan", tamat:"Polisi tamat"},
     {name:"Zakat", title:"Pusat zakat", hint:"Zakat ialah rebat cukai, bukan pelepasan. Isi berasingan di e-Filing."},
     {name:"Derma", title:"Badan / masjid", tax:"Derma diluluskan"},
-    {name:"SSPN / PRS", title:"SSPN / penyedia PRS"}]},
+    {name:"SSPN / PRS", title:"SSPN / penyedia PRS"},
+    {name:"Simpanan (ASB / Tabung Haji)", title:"ASNB / Tabung Haji", hint:"Tiada pelepasan cukai. Rekod untuk simpanan peribadi."}]},
   {name:"Keluarga", icon:"👨‍👩‍👧", types:[
     {name:"Nafkah / sara hidup", title:"Penerima", hint:"Tiada pelepasan cukai. Rekod untuk simpanan peribadi / bukti jika perlu."},
     {name:"Duit bulanan ibu bapa", title:"Penerima", hint:"Tiada pelepasan cukai untuk wang saku. Kos rawatan ibu bapa guna Kesihatan → Klinik / hospital dengan kategori Perubatan ibu bapa."},
+    {name:"Pengasuh anak", title:"Pengasuh", hint:"Pengasuh persendirian tidak layak pelepasan taska/tadika (mesti taska berdaftar)."},
+    {name:"Hutang / pinjaman peribadi", title:"Kepada siapa"},
     {name:"Alimoni bekas isteri", title:"Penerima", tax:"Alimoni kepada bekas isteri", hint:"Hanya untuk bayaran alimoni ikut perintah mahkamah / perjanjian rasmi."}]},
   {name:"Pembelian & waranti", icon:"🛒", types:[
     {name:"Gajet / elektronik", fields:["tamat"], title:"Kedai", tax:GH, tamat:"Waranti tamat"},
@@ -360,7 +459,7 @@ const DATA_NAME = "rekod.json";
 const $ = s => document.querySelector(s);
 const rm = n => (Number(n) || 0).toLocaleString("en-MY", {minimumFractionDigits:2, maximumFractionDigits:2});
 const dmy = iso => iso ? iso.split("-").reverse().join("/") : "";
-let records = [];
+let records = [], bills = [], paid = {}, budget = {};
 
 /* ---------- Pengiraan (fungsi tulen) ---------- */
 function localISO(d = new Date()) {
@@ -394,6 +493,126 @@ function expiries(recs, today = localISO()) {
     return {r, days: d, status: d < 0 ? "exp" : d <= CONFIG.remindDays ? "soon" : "ok"};
   }).sort((a, b) => a.r.tamat.localeCompare(b.r.tamat));
 }
+/* ---------- Bayaran bulanan (fungsi tulen) ---------- */
+const BULAN = ["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"];
+const PAY_SOON_DAYS = 3;
+function monthLabel(key) { const [y, m] = key.split("-").map(Number); return `${BULAN[m - 1]} ${y}`; }
+function addMonthKey(key, n) { const [y, m] = key.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+/* Bulan perbelanjaan lalai: selepas gaji masuk (hari >= CONFIG.payMonthFromDay), tunjuk bulan depan. */
+function defaultPayMonth(today = localISO()) {
+  const key = today.slice(0, 7);
+  return Number(today.slice(8, 10)) >= CONFIG.payMonthFromDay ? addMonthKey(key, 1) : key;
+}
+function billsForMonth(list, key) {
+  const m = Number(key.slice(5, 7));
+  return list.filter(b => b.aktif !== false && (
+    b.kekerapan === "tahunan" ? Number(b.bulanTahunan) === m :
+    b.kekerapan === "sekali" ? b.bulanSekali === key : true));
+}
+function billDueDate(b, key) {
+  if (!b.hari) return null;
+  const [y, m] = key.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${key}-${String(Math.min(b.hari, last)).padStart(2, "0")}`;
+}
+function payInfo(b, key, paidMap, recs) {
+  const p = paidMap?.[key]?.[b.id];
+  if (p) return p;
+  const r = recs.find(r => r.bayaranId === b.id && r.bulan === key);
+  return r ? {tarikh: r.tarikh, jumlah: r.jumlah, recordId: r.id} : null;
+}
+function payStatus(b, key, paidMap, recs, today = localISO()) {
+  const p = payInfo(b, key, paidMap, recs);
+  if (p) return {status: "paid", paid: p};
+  const due = billDueDate(b, key);
+  if (!due) return {status: "todo", due: null};
+  const d = daysBetween(today, due);
+  return {status: d < 0 ? "late" : d <= PAY_SOON_DAYS ? "soon" : "todo", due, days: d};
+}
+function monthSummary(list, key, paidMap, recs, budgetMap, today = localISO()) {
+  const items = billsForMonth(list, key).map(b => ({b, ...payStatus(b, key, paidMap, recs, today)}));
+  const payers = [...new Set(items.map(i => i.b.pembayar || "Lain-lain"))];
+  for (const k of Object.keys(budgetMap || {})) if (!payers.includes(k)) payers.push(k);
+  const groups = payers.map(name => {
+    const its = items.filter(i => (i.b.pembayar || "Lain-lain") === name);
+    const planned = its.reduce((a, i) => a + (i.status === "paid" ? Number(i.paid.jumlah) || 0 : Number(i.b.jumlah) || 0), 0);
+    const paidAmt = its.filter(i => i.status === "paid").reduce((a, i) => a + (Number(i.paid.jumlah) || 0), 0);
+    const bud = budgetMap?.[name];
+    return {name, items: its, planned, paidAmt, budget: bud ?? null, left: bud != null ? bud - planned : null,
+            unknown: its.filter(i => i.status !== "paid" && i.b.jumlah == null).length};
+  });
+  const sum = f => groups.reduce((a, g) => a + g[f], 0);
+  return {groups, planned: sum("planned"), paidAmt: sum("paidAmt"), count: items.length, done: items.filter(i => i.status === "paid").length};
+}
+function payAlertCount(list, paidMap, recs, today = localISO()) {
+  const key = defaultPayMonth(today);
+  return billsForMonth(list, key).filter(b => ["late", "soon"].includes(payStatus(b, key, paidMap, recs, today).status)).length;
+}
+/* Teka kumpulan/jenis rekod daripada nama bayaran (boleh diubah semasa simpan resit). */
+function guessType(name) {
+  const n = name.toLowerCase();
+  const rules = [
+    [/roadtax|road tax|cukai jalan/, "Kereta", "Roadtax"],
+    [/insurans kereta|takaful kereta/, "Kereta", "Insurans kereta"],
+    [/motor|skuter|scooter|kereta|crv|cr-v|myvi|axia|bezza|saga|persona|honda|toyota|proton|perodua/, "Kereta", "Ansuran kereta / motor"],
+    [/rumah|housing|mortgage/, "Rumah & bil", "Ansuran rumah"],
+    [/sewa/, "Rumah & bil", "Sewa rumah"],
+    [/unifi|digi|maxis|celcom|umobile|u mobile|yes\b|internet|telefon|astro|time\b/, "Rumah & bil", "Internet / telefon"],
+    [/\bapi\b|tnb|elektrik|letrik|\bair\b|syabas|air selangor|iwk|indah water/, "Rumah & bil", "Bil utiliti"],
+    [/pengasuh|babysit/, "Keluarga", "Pengasuh anak"],
+    [/tadika|taska|nursery|kindergarten/, "Pendidikan", "Yuran taska / tadika anak"],
+    [/sekolah|tuisyen|tuition|yuran/, "Pendidikan", "Kursus"],
+    [/nafkah/, "Keluarga", "Nafkah / sara hidup"],
+    [/hutang|pinjam/, "Keluarga", "Hutang / pinjaman peribadi"],
+    [/\bmak\b|\bemak\b|\bibu\b|\bayah\b|\bbapa\b|abah|umi|mama|papa/, "Keluarga", "Duit bulanan ibu bapa"],
+    [/sspn/, "Insurans & kewangan", "SSPN / PRS"],
+    [/prs\b/, "Insurans & kewangan", "SSPN / PRS"],
+    [/tabung haji|t\.?\s?haji|\bth\b|asb|asnb|simpanan|tabung/, "Insurans & kewangan", "Simpanan (ASB / Tabung Haji)"],
+    [/insurans|takaful|insurance/, "Insurans & kewangan", "Insurans hayat / takaful"],
+    [/zakat/, "Insurans & kewangan", "Zakat"],
+    [/gim|gym/, "Pembelian & waranti", "Keahlian gim"]
+  ];
+  for (const [re, g, t] of rules) if (re.test(n) && findType(g, t)) return {kumpulan: g, jenis: t};
+  return {kumpulan: "Lain-lain", jenis: "Lain-lain"};
+}
+/* Hurai senarai yang ditaip (cth. dari WhatsApp / Notes). Baris pembayar: nama pembayar + bajet pilihan. */
+function parseBillText(text, payerNames) {
+  const payers = payerNames.map(p => p.trim()).filter(Boolean);
+  const isPayer = s => payers.find(p => p.toLowerCase() === s.toLowerCase());
+  let cur = payers[0] || "Saya";
+  const out = [], budgets = {};
+  for (let raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    if (!line) continue;
+    const done = /✅|✔|☑|\[x\]/i.test(line);
+    const clean = line.replace(/✅|✔️?|☑️?|\[x\]|\[ \]/gi, "").replace(/\s[-–—:]\s*$/,"").replace(/\s[-–—]\s/g, " ").trim();
+    const nums = [...clean.matchAll(/(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?![\w])/g)];
+    const last = nums.length ? nums[nums.length - 1] : null;
+    const amount = last ? Number(last[1].replace(/,/g, "") + (last[2] ? "." + last[2] : "")) : null;
+    let name = last ? (clean.slice(0, last.index) + clean.slice(last.index + last[0].length)).trim() : clean;
+    name = name.replace(/\b(rm)\b/i, "").replace(/\s{2,}/g, " ").replace(/[-–—:]+$/, "").trim();
+    const p = isPayer(name);
+    if (p) { cur = p; if (amount != null) budgets[p] = amount; continue; }
+    if (/^(total|jumlah)\b/i.test(name) || /^(expense|perbelanjaan|belanja)\b/i.test(name)) continue;
+    if (!name) continue;
+    const kek = /roadtax|road tax|insurans kereta|cukai jalan/i.test(name) ? "tahunan" : /\b20\d\d\b/.test(name) ? "sekali" : "bulanan";
+    out.push({nama: name, jumlah: amount, pembayar: cur, done, kekerapan: kek, ...guessType(name)});
+  }
+  return {items: out, budgets};
+}
+function newId() { return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function billCalendarLink(b) {
+  const day = Math.min(b.hari, 28), today = localISO();
+  let start = `${today.slice(0, 7)}-${String(day).padStart(2, "0")}`;
+  if (start < today) start = `${addMonthKey(today.slice(0, 7), 1)}-${String(day).padStart(2, "0")}`;
+  const ymd = s => s.replace(/-/g, "");
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+    "&text=" + encodeURIComponent(`💳 Bayar ${b.nama}${b.jumlah ? " RM" + b.jumlah : ""}`) +
+    "&dates=" + ymd(start) + "/" + ymd(addDays(start, 1)) +
+    "&recur=" + encodeURIComponent("RRULE:FREQ=" + (b.kekerapan === "tahunan" ? "YEARLY" : "MONTHLY")) +
+    "&details=" + encodeURIComponent(`Bayaran ${b.nama}${b.pembayar ? " (" + b.pembayar + ")" : ""}. Tandakan dalam app Rekod Peribadi selepas bayar.`);
+}
+
 /* ---------- Servis kereta ----------
    Selang lalai (km / bulan). UBAH ikut buku manual kereta anda.
    km: null = ikut masa sahaja; bulan: null = ikut km sahaja. */
@@ -652,36 +871,43 @@ async function uploadFile(file, folderPath, name) {
 
 
 
-/* ---------- Data: satu fail "Rekod Peribadi/rekod.json" ---------- */
+/* ---------- Data: satu fail "Rekod Peribadi/rekod.json" ----------
+   { records: [...], bills: [...bayaran tetap], paid: {"2026-12": {billId: {tarikh, jumlah, recordId?}}}, budget: {"Abg": 8000} } */
 async function dataFile() { return findOne(DATA_NAME, await ensureFolder(CONFIG.rootFolder), "application/json"); }
+function normData(json) {
+  return {records: Array.isArray(json?.records) ? json.records : [], bills: Array.isArray(json?.bills) ? json.bills : [],
+          paid: json?.paid && typeof json.paid === "object" ? json.paid : {}, budget: json?.budget && typeof json.budget === "object" ? json.budget : {}};
+}
 async function readData() {
   const f = await dataFile();
-  if (!f) return {records: [], file: null};
-  const json = await driveOk(`${DRIVE}/files/${f.id}?alt=media&_=${Date.now()}`);
-  return {records: Array.isArray(json.records) ? json.records : [], file: f};
+  if (!f) return {data: normData(null), records: [], file: null};
+  const data = normData(await driveOk(`${DRIVE}/files/${f.id}?alt=media&_=${Date.now()}`));
+  return {data, records: data.records, file: f};
 }
-async function writeData(recs, file) {
-  const content = new Blob([JSON.stringify({version: 2, updated: new Date().toISOString(), records: recs}, null, 1)], {type: "application/json"});
+async function writeData(data, file) {
+  const content = new Blob([JSON.stringify({version: 3, updated: new Date().toISOString(), ...data}, null, 1)], {type: "application/json"});
   if (file) {
     return driveOk(`${UPLOAD}/files/${file.id}?uploadType=media&fields=id,version`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: content});
   }
   const m = multipartBody({name: DATA_NAME, mimeType: "application/json", parents: [await ensureFolder(CONFIG.rootFolder)]}, content);
   return driveOk(`${UPLOAD}/files?uploadType=multipart&fields=id,version`, {method: "POST", headers: {"Content-Type": m.type}, body: m.body});
 }
-/* Baca terkini -> ubah -> semak versi tak berubah -> tulis. Elak rekod hilang jika guna 2 peranti. */
-async function updateRecords(mutate) {
+function applyData(d) { records = d.records; bills = d.bills; paid = d.paid; budget = d.budget; }
+/* Baca terkini -> ubah -> semak versi tak berubah -> tulis. Elak data hilang jika guna 2 peranti. */
+async function updateData(mutate) {
   for (let i = 0; i < 4; i++) {
-    const {records: cur, file} = await readData();
-    const next = mutate(cur.slice());
+    const {data, file} = await readData();
+    const next = mutate(structuredClone(data));
     if (file) {
       const now = await driveOk(`${DRIVE}/files/${file.id}?fields=version`);
       if (now.version !== file.version) continue;
     }
     await writeData(next, file);
-    records = next; return;
+    applyData(next); return next;
   }
-  throw new Error("Rekod sedang dikemas kini dari peranti lain. Cuba lagi.");
+  throw new Error("Data sedang dikemas kini dari peranti lain. Cuba lagi.");
 }
+async function updateRecords(mutate) { return updateData(d => ({...d, records: mutate(d.records.slice())})); }
 
 
 /* Kecilkan gambar besar supaya cepat upload. Jika gagal (cth. HEIC), guna fail asal. */
@@ -744,6 +970,11 @@ function onTypeChange() {
   $("#f-tax").value = t.tax || "";
   onTaxChange();
 }
+function updateEiTip() {
+  $("#eiTip").textContent = $("#f-ei").value === "Ya"
+    ? "💡 Salin No. e-Invois (UIN) ke ruangan Nota untuk rujukan. Anda boleh semak semula e-Invois di Portal MyInvois (myinvois.hasil.gov.my) sehingga 2 tahun."
+    : "💡 Lain kali, beri No. IC kepada kedai semasa bayar supaya dapat e-Invois. Rekod disimpan dalam sistem LHDN, jadi kurang risiko resit hilang.";
+}
 function onTaxChange(ticked = []) {
   const v = $("#f-tax").value;
   $("#eiWrap").classList.toggle("hidden", !v);
@@ -756,6 +987,7 @@ function onTaxChange(ticked = []) {
     row.append(cb, el("span", null, c.t)); box.append(row);
   }
   updateCheckStatus();
+  updateEiTip();
 }
 function tickedChecks() { return [...document.querySelectorAll("#checklist input:checked")].map(cb => cb.value); }
 function updateCheckStatus() {
@@ -913,12 +1145,16 @@ function renderTax() {
   body.append(tr);
 }
 function renderAlerts() {
-  const n = alertCount(records), b = $("#alertBanner");
+  const n = alertCount(records), np = payAlertCount(bills, paid, records), b = $("#alertBanner");
   $('[data-tab="remind"]').textContent = n ? `Peringatan (${n})` : "Peringatan";
-  if (n) { b.className = "msg info"; b.textContent = `🔔 ${n} peringatan: servis kereta / tarikh tamat yang perlu diberi perhatian. Tekan untuk lihat.`; }
+  $('[data-tab="pay"]').textContent = np ? `Bayaran (${np})` : "Bayaran";
+  const parts = [];
+  if (np) parts.push(`${np} bayaran hampir/lewat`);
+  if (n) parts.push(`${n} servis kereta / tarikh tamat`);
+  if (parts.length) { b.className = "msg info"; b.textContent = `🔔 ${parts.join(" · ")}. Tekan untuk lihat.`; b.dataset.go = np ? "pay" : "remind"; }
   else { b.className = "msg"; b.textContent = ""; }
 }
-function renderAll() { renderList(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); }
+function renderAll() { renderList(); renderPay(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); }
 
 async function quickOdometer(c) {
   const ans = prompt(`Bacaan odometer sekarang untuk ${c.plat} (km):`, c.projOdo != null ? String(c.projOdo) : "");
@@ -938,7 +1174,7 @@ async function quickOdometer(c) {
 
 async function loadData() {
   $("#list").innerHTML = ""; $("#list").append(el("p", "hint", "Memuatkan…"));
-  try { records = (await readData()).records; renderAll(); }
+  try { applyData((await readData()).data); renderAll(); }
   catch (e) {
     if (e instanceof NeedLogin) return showLogin(e.message);
     $("#list").innerHTML = ""; $("#list").append(el("p", "hint", e.message));
@@ -981,6 +1217,7 @@ function validate(r) {
 let editing = null; // rekod asal yang sedang diubah, atau null untuk rekod baru
 
 function startEdit(r) {
+  clearPaying();
   editing = r;
   $("#form").reset(); $("#previews").innerHTML = ""; $("#saveMsg").className = "msg";
   const g = GROUPS.find(x => x.name === r.kumpulan) ? r.kumpulan : "Lain-lain";
@@ -994,7 +1231,7 @@ function startEdit(r) {
   set("#f-nextOdo", r.nextOdo); set("#f-nextTarikh", r.nextTarikh);
   document.querySelectorAll("#svcList input").forEach(cb => { cb.checked = (r.servis || []).includes(cb.value); });
   $("#f-tax").value = r.cukai || ""; onTaxChange(r.syaratOk || []);
-  $("#f-ei").value = r.einvois === "Ya" ? "Ya" : "Tidak";
+  $("#f-ei").value = r.einvois === "Ya" ? "Ya" : "Tidak"; updateEiTip();
   // fail sedia ada, dengan pilihan untuk buang
   const box = $("#existingFiles"); box.innerHTML = "";
   (r.files || []).forEach((f, i) => {
@@ -1063,7 +1300,7 @@ async function saveRecord(ev) {
       const removeIds = [...document.querySelectorAll("#existingFiles input:checked")].map(cb => cb.dataset.fileId);
       const kept = (orig.files || []).filter(f => !removeIds.includes(f.id));
       const added = await uploadNewFiles(r, kept.length, msg);
-      Object.assign(r, {id: orig.id, dibuat: orig.dibuat, dikemaskini: new Date().toISOString(), files: [...kept, ...added]});
+      Object.assign(r, {bayaranId: orig.bayaranId, bulan: orig.bulan, id: orig.id, dibuat: orig.dibuat, dikemaskini: new Date().toISOString(), files: [...kept, ...added]});
       show(msg, "info", "Mengemas kini rekod…");
       let found = false;
       await updateRecords(cur => cur.map(x => x.id === orig.id ? (found = true, r) : x));
@@ -1077,7 +1314,14 @@ async function saveRecord(ev) {
     show(msg, "info", "Menyimpan rekod…");
     r.id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
     r.dibuat = new Date().toISOString();
-    await updateRecords(cur => [...cur, r]);
+    const pb = payingBill;
+    if (pb) { r.bayaranId = pb.bill.id; r.bulan = pb.month; }
+    await updateData(d => {
+      d.records.push(r);
+      if (pb) (d.paid[pb.month] ||= {})[pb.bill.id] = {tarikh: r.tarikh, jumlah: r.jumlah, recordId: r.id};
+      return d;
+    });
+    if (pb) { clearPaying(); renderAll(); switchTab("pay"); $("#form").reset(); $("#previews").innerHTML = ""; $("#f-date").value = localISO(); onGroupChange(); return; }
     renderAll();
     show(msg, "ok", `Disimpan: ${r.jenis}${r.tajuk ? " – " + r.tajuk : ""}${r.jumlah ? ", RM " + rm(r.jumlah) : ""}${r.files.length ? ` (${r.files.length} fail)` : ""}.`);
     // kosongkan borang, kekalkan kumpulan/jenis/tarikh untuk input berturut-turut
@@ -1096,7 +1340,11 @@ async function removeRecord(r) {
   if (!confirm(`Padam rekod "${r.tajuk || r.jenis}" (${dmy(r.tarikh)})?${n ? `\n${n} fail dalam Google Drive juga akan dibuang ke Sampah.` : ""}`)) return;
   try {
     await ensureLogin();
-    await updateRecords(cur => cur.filter(x => x.id !== r.id));
+    await updateData(d => {
+      d.records = d.records.filter(x => x.id !== r.id);
+      if (r.bayaranId && r.bulan && d.paid[r.bulan]?.[r.bayaranId]?.recordId === r.id) delete d.paid[r.bulan][r.bayaranId];
+      return d;
+    });
     let failed = 0;
     for (const f of r.files || []) {
       const res = await drive(`${DRIVE}/files/${f.id}`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({trashed: true})});
@@ -1114,18 +1362,276 @@ function downloadCSV() {
   a.download = `rekod-peribadi-${y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/* ---------- UI: Bayaran bulanan ---------- */
+let payMonth = null;      // "YYYY-MM" yang sedang dipaparkan
+let editingBill = null;   // bayaran tetap yang sedang diubah
+let payingBill = null;    // {bill, month} bila "+ Resit" ditekan
+let importItems = [], importBudgets = {};
+
+function fillTypeSelects(gSel, tSel, g, t) {
+  if (!gSel.options.length) GROUPS.forEach(x => gSel.add(new Option(`${x.icon} ${x.name}`, x.name)));
+  gSel.value = GROUPS.find(x => x.name === g) ? g : "Lain-lain";
+  tSel.innerHTML = ""; GROUPS.find(x => x.name === gSel.value).types.forEach(x => tSel.add(new Option(x.name, x.name)));
+  if (t && findType(gSel.value, t)) tSel.value = t;
+}
+function payers() {
+  return [...new Set([...bills.map(b => b.pembayar).filter(Boolean), ...Object.keys(budget || {})])];
+}
+function renderPay() {
+  if (!payMonth) payMonth = defaultPayMonth();
+  $("#mLabel").textContent = monthLabel(payMonth);
+  const sum = monthSummary(bills, payMonth, paid, records, budget);
+  const st = $("#payStats"); st.innerHTML = "";
+  [[`${sum.done} / ${sum.count}`, "Dah dibayar"], ["RM " + rm(sum.paidAmt), "Jumlah dibayar"], ["RM " + rm(sum.planned - sum.paidAmt), "Belum dibayar"]]
+    .forEach(([v, l]) => { const s = el("div", "stat"); s.append(el("b", null, v), el("span", null, l)); st.append(s); });
+  const box = $("#payGroups"); box.innerHTML = "";
+  if (!bills.length) box.append(el("p", "hint", "Belum ada bayaran tetap. Tekan \"📋 Tampal senarai\" untuk masukkan senarai anda sekali gus, atau \"+ Tambah bayaran\" satu per satu."));
+  else if (!sum.count) box.append(el("p", "hint", `Tiada bayaran untuk ${monthLabel(payMonth)}.`));
+  for (const g of sum.groups) {
+    if (!g.items.length && g.budget == null) continue;
+    const sec = el("div", "payer"), ph = el("div", "ph");
+    const bud = el("button", "link", g.budget != null ? `Bajet RM ${rm(g.budget)}` : "Tetapkan bajet");
+    bud.type = "button"; bud.onclick = () => setBudget(g.name, g.budget);
+    const right = el("span");
+    right.append(`Jumlah RM ${rm(g.planned)}${g.unknown ? ` + ${g.unknown} belum tahu` : ""}`);
+    if (g.left != null) right.append(el("br"), el("b", null, `Baki RM ${rm(g.left)}`));
+    const left = el("div"); left.append(el("b", null, g.name), el("br"), bud);
+    ph.append(left, right); sec.append(ph);
+    for (const it of g.items) sec.append(billRow(it));
+    box.append(sec);
+  }
+}
+function billRow(it) {
+  const b = it.b, done = it.status === "paid";
+  const row = el("div", "bill" + (done ? " done" : ""));
+  const tick = el("button", "tick", done ? "✓" : ""); tick.type = "button";
+  tick.title = done ? "Batal tanda" : "Tandakan dah bayar";
+  tick.onclick = () => done ? unmarkPaid(b) : markPaid(b);
+  const m = el("div", "bm");
+  m.append(el("div", "bn", b.nama));
+  const bits = [];
+  if (done) bits.push(`Dibayar ${dmy(it.paid.tarikh)}`);
+  else if (it.due) bits.push(`Tarikh bayar ${dmy(it.due)}`);
+  if (b.kekerapan === "tahunan") bits.push("tahunan");
+  if (b.kekerapan === "sekali") bits.push("sekali");
+  if (b.plat) bits.push(b.plat);
+  const s = el("div", "bs", bits.join(" · "));
+  if (!done && it.status === "late") s.prepend(pill(`⚠ lewat ${-it.days} hari`, "exp"), " ");
+  if (!done && it.status === "soon") s.prepend(pill(it.days === 0 ? "hari ini" : `${it.days} hari lagi`, "soon"), " ");
+  m.append(s);
+  const x = el("div", "bx");
+  if (!done) { const r = el("button", null, "+ Resit"); r.type = "button"; r.onclick = () => payWithReceipt(b); x.append(r); }
+  const rec = done && it.paid.recordId ? records.find(r => r.id === it.paid.recordId) : null;
+  if (rec && rec.files?.length) { const a = el("a", null, "Lihat resit"); a.href = rec.files[0].url; a.target = "_blank"; a.rel = "noopener"; x.append(a); }
+  const e = el("button", null, "Ubah"); e.type = "button"; e.onclick = () => openBillForm(b); x.append(e);
+  if (b.hari) { const c = el("a", null, "📅"); c.href = billCalendarLink(b); c.target = "_blank"; c.rel = "noopener"; c.title = "Peringatan berulang di Google Calendar"; x.append(c); }
+  m.append(x);
+  const amt = done ? it.paid.jumlah : b.jumlah;
+  row.append(tick, m, el("div", "ba", amt != null && !Number.isNaN(Number(amt)) ? "RM " + rm(amt) : "—"));
+  return row;
+}
+async function markPaid(b) {
+  let jumlah = b.jumlah;
+  if (jumlah == null) {
+    const ans = prompt(`Jumlah dibayar untuk ${b.nama} (RM):`, "");
+    if (ans == null) return;
+    jumlah = Math.round(parseFloat(String(ans).replace(/[^\d.]/g, "")) * 100) / 100;
+    if (!(jumlah >= 0)) return alert("Jumlah tidak sah.");
+  }
+  const key = payMonth;
+  try {
+    await ensureLogin();
+    await updateData(d => { (d.paid[key] ||= {})[b.id] = {tarikh: localISO(), jumlah}; return d; });
+    renderAll();
+  } catch (e) { alert("Gagal simpan: " + e.message); }
+}
+async function unmarkPaid(b) {
+  const key = payMonth, p = paid?.[key]?.[b.id];
+  const linked = records.find(r => r.bayaranId === b.id && r.bulan === key);
+  if (!confirm(`Batal tanda "${b.nama}" untuk ${monthLabel(key)}?${linked ? "\n(Rekod resit dalam Senarai tidak dipadam.)" : ""}`)) return;
+  try {
+    await ensureLogin();
+    await updateData(d => {
+      if (d.paid[key]) delete d.paid[key][b.id];
+      d.records = d.records.map(r => (r.bayaranId === b.id && r.bulan === key) ? {...r, bayaranId: undefined, bulan: undefined} : r);
+      return d;
+    });
+    renderAll();
+  } catch (e) { alert("Gagal: " + e.message); }
+  void p;
+}
+function payWithReceipt(b) {
+  if (editing) endEdit();
+  payingBill = {bill: b, month: payMonth};
+  $("#form").reset(); $("#previews").innerHTML = "";
+  const g = GROUPS.find(x => x.name === b.kumpulan) ? b.kumpulan : "Lain-lain";
+  $("#f-group").value = g; onGroupChange();
+  if (findType(g, b.jenis)) { $("#f-type").value = b.jenis; onTypeChange(); }
+  $("#f-date").value = localISO();
+  if (b.jumlah != null) $("#f-amt").value = b.jumlah;
+  $("#f-title").value = b.nama;
+  if (b.plat) $("#f-plat").value = b.plat;
+  $("#f-note").value = `Bayaran ${monthLabel(payMonth)}${b.pembayar ? " (" + b.pembayar + ")" : ""}`;
+  const pb = $("#payBanner"); pb.className = "msg info";
+  pb.textContent = `💳 Bayaran: ${b.nama} untuk ${monthLabel(payMonth)}. Lampirkan resit dan tekan Simpan. `;
+  const c = el("button", "link", "Batal"); c.type = "button"; c.onclick = () => { clearPaying(); switchTab("pay"); }; pb.append(c);
+  switchTab("add"); window.scrollTo(0, 0);
+}
+function clearPaying() { payingBill = null; const pb = $("#payBanner"); pb.className = "msg"; pb.textContent = ""; }
+
+function openBillForm(b = null) {
+  editingBill = b;
+  $("#importBox").classList.add("hidden");
+  $("#billForm").classList.remove("hidden");
+  $("#billFormTitle").textContent = b ? "Ubah bayaran" : "Bayaran baru";
+  $("#billDelete").classList.toggle("hidden", !b);
+  $("#billMsg").className = "msg";
+  const set = (id, v) => { $(id).value = v == null ? "" : v; };
+  set("#b-nama", b?.nama); set("#b-jumlah", b?.jumlah); set("#b-pembayar", b?.pembayar ?? payers()[0] ?? "");
+  set("#b-hari", b?.hari); set("#b-plat", b?.plat);
+  $("#b-kek").value = b?.kekerapan || "bulanan";
+  const pl = $("#payerList"); pl.innerHTML = ""; payers().forEach(p => pl.append(new Option(p)));
+  const g = b ? {kumpulan: b.kumpulan, jenis: b.jenis} : {kumpulan: "Lain-lain", jenis: "Lain-lain"};
+  fillTypeSelects($("#b-group"), $("#b-type"), g.kumpulan, g.jenis);
+  onBillKekChange(b);
+  $("#billForm").scrollIntoView({behavior: "smooth", block: "start"});
+}
+function onBillKekChange(b = editingBill) {
+  const k = $("#b-kek").value, sel = $("#b-bulan"); sel.innerHTML = "";
+  $("#b-bulanWrap").classList.toggle("hidden", k === "bulanan");
+  if (k === "tahunan") {
+    $("#b-bulanLabel").textContent = "Bulan setiap tahun";
+    BULAN.forEach((n, i) => sel.add(new Option(n, String(i + 1))));
+    sel.value = String(b?.bulanTahunan || Number(payMonth.slice(5, 7)));
+  } else if (k === "sekali") {
+    $("#b-bulanLabel").textContent = "Bulan";
+    for (let i = -2; i <= 13; i++) { const key = addMonthKey(payMonth, i); sel.add(new Option(monthLabel(key), key)); }
+    sel.value = b?.bulanSekali || payMonth;
+  }
+}
+async function saveBill() {
+  const msg = $("#billMsg"), nama = $("#b-nama").value.trim();
+  if (!nama) return show(msg, "bad", "Isi nama bayaran.");
+  const jStr = $("#b-jumlah").value.trim(), hStr = $("#b-hari").value.trim();
+  const jumlah = jStr === "" ? null : Math.round(parseFloat(jStr) * 100) / 100;
+  const hari = hStr === "" ? null : Math.round(Number(hStr));
+  if (jumlah != null && !(jumlah >= 0)) return show(msg, "bad", "Jumlah tidak sah.");
+  if (hari != null && !(hari >= 1 && hari <= 31)) return show(msg, "bad", "Hari bayar mesti 1 hingga 31.");
+  const k = $("#b-kek").value;
+  const b = {id: editingBill?.id || newId(), nama, jumlah, hari, pembayar: $("#b-pembayar").value.trim() || null,
+             kekerapan: k, kumpulan: $("#b-group").value, jenis: $("#b-type").value,
+             plat: $("#b-plat").value.trim().toUpperCase().replace(/\s+/g, "") || null, aktif: true};
+  if (k === "tahunan") b.bulanTahunan = Number($("#b-bulan").value);
+  if (k === "sekali") b.bulanSekali = $("#b-bulan").value;
+  try {
+    await ensureLogin();
+    await updateData(d => { const i = d.bills.findIndex(x => x.id === b.id); if (i >= 0) d.bills[i] = b; else d.bills.push(b); return d; });
+    $("#billForm").classList.add("hidden"); editingBill = null; renderAll();
+  } catch (e) { show(msg, "bad", "Gagal: " + e.message); }
+}
+async function deleteBill() {
+  const b = editingBill; if (!b) return;
+  if (!confirm(`Padam bayaran tetap "${b.nama}"?\nRekod resit yang dah disimpan tidak terjejas.`)) return;
+  try {
+    await ensureLogin();
+    await updateData(d => { d.bills = d.bills.filter(x => x.id !== b.id); for (const k in d.paid) delete d.paid[k][b.id]; return d; });
+    $("#billForm").classList.add("hidden"); editingBill = null; renderAll();
+  } catch (e) { show($("#billMsg"), "bad", "Gagal: " + e.message); }
+}
+async function setBudget(name, cur) {
+  const ans = prompt(`Bajet / gaji bulanan untuk ${name} (RM). Kosongkan untuk buang:`, cur != null ? String(cur) : "");
+  if (ans == null) return;
+  const v = ans.trim() === "" ? null : Math.round(parseFloat(ans.replace(/[^\d.]/g, "")) * 100) / 100;
+  if (v != null && !(v >= 0)) return alert("Jumlah tidak sah.");
+  try {
+    await ensureLogin();
+    await updateData(d => { if (v == null) delete d.budget[name]; else d.budget[name] = v; return d; });
+    renderAll();
+  } catch (e) { alert("Gagal: " + e.message); }
+}
+
+function openImport() {
+  $("#billForm").classList.add("hidden");
+  $("#importBox").classList.remove("hidden");
+  $("#imp-doneLabel").textContent = `Tandakan item ✅ sebagai dah dibayar untuk ${monthLabel(payMonth)}`;
+  if (payers().length) $("#imp-payers").value = payers().join(", ");
+  $("#importBox").scrollIntoView({behavior: "smooth", block: "start"});
+}
+function parseImport() {
+  const res = parseBillText($("#imp-text").value, $("#imp-payers").value.split(","));
+  importItems = res.items; importBudgets = res.budgets;
+  const box = $("#impPreview"); box.innerHTML = "";
+  if (!importItems.length) { box.append(el("p", "hint", "Tiada item dijumpai.")); $("#impSave").classList.add("hidden"); return; }
+  const dup = new Set(bills.map(b => (b.pembayar || "") + "|" + b.nama.toLowerCase()));
+  box.append(el("p", "hint", `${importItems.length} item dijumpai${Object.keys(importBudgets).length ? " · Bajet: " + Object.entries(importBudgets).map(([k, v]) => `${k} RM${rm(v)}`).join(", ") : ""}. Semak dan betulkan jika perlu:`));
+  importItems.forEach((it, i) => {
+    const row = el("div", "improw");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = !dup.has((it.pembayar || "") + "|" + it.nama.toLowerCase()); cb.onchange = () => { it.skip = !cb.checked; };
+    it.skip = !cb.checked;
+    const nm = el("div"); nm.append(el("b", null, it.nama), " ", el("span", "hint", `${it.pembayar}${it.done ? " · ✅" : ""}${it.skip ? " · sudah ada" : ""}`));
+    const amt = el("input", "amt"); amt.type = "number"; amt.step = "0.01"; amt.placeholder = "berubah"; amt.value = it.jumlah ?? "";
+    amt.oninput = () => { it.jumlah = amt.value === "" ? null : Number(amt.value); };
+    const meta = el("div", "meta"), kek = el("select");
+    [["bulanan", "Bulanan"], ["tahunan", "Tahunan"], ["sekali", "Sekali sahaja"]].forEach(([v, l]) => kek.add(new Option(l, v)));
+    kek.value = it.kekerapan; kek.onchange = () => { it.kekerapan = kek.value; };
+    const jen = el("select");
+    GROUPS.forEach(g => g.types.forEach(t => jen.add(new Option(`${g.icon} ${t.name}`, g.name + "||" + t.name))));
+    jen.value = it.kumpulan + "||" + it.jenis; jen.onchange = () => { [it.kumpulan, it.jenis] = jen.value.split("||"); };
+    meta.append(kek, jen);
+    row.append(cb, nm, amt, meta); box.append(row);
+  });
+  $("#impSave").classList.remove("hidden");
+}
+async function saveImport() {
+  const key = payMonth, markDone = $("#imp-done").checked;
+  const items = importItems.filter(i => !i.skip);
+  if (!items.length && !Object.keys(importBudgets).length) return show($("#impMsg"), "bad", "Tiada item dipilih.");
+  const today = localISO(), m = Number(key.slice(5, 7));
+  const newBills = items.map(it => ({id: newId(), nama: it.nama, jumlah: it.jumlah ?? null, hari: null, pembayar: it.pembayar,
+    kekerapan: it.kekerapan, kumpulan: it.kumpulan, jenis: it.jenis, plat: null, aktif: true,
+    ...(it.kekerapan === "tahunan" ? {bulanTahunan: m} : {}), ...(it.kekerapan === "sekali" ? {bulanSekali: key} : {})}));
+  try {
+    await ensureLogin();
+    await updateData(d => {
+      d.bills.push(...newBills);
+      Object.assign(d.budget, importBudgets);
+      if (markDone) newBills.forEach((b, i) => { if (items[i].done) (d.paid[key] ||= {})[b.id] = {tarikh: today, jumlah: b.jumlah}; });
+      return d;
+    });
+    $("#importBox").classList.add("hidden"); $("#imp-text").value = ""; $("#impPreview").innerHTML = ""; $("#impSave").classList.add("hidden");
+    renderAll();
+    alert(`${newBills.length} bayaran ditambah. Tekan "Ubah" pada setiap bayaran untuk isi hari bayar (untuk peringatan).`);
+  } catch (e) { show($("#impMsg"), "bad", "Gagal: " + e.message); }
+}
+function bindPayUI() {
+  $("#mPrev").onclick = () => { payMonth = addMonthKey(payMonth, -1); renderPay(); };
+  $("#mNext").onclick = () => { payMonth = addMonthKey(payMonth, 1); renderPay(); };
+  $("#addBillBtn").onclick = () => openBillForm(null);
+  $("#importBtn").onclick = openImport;
+  $("#billSave").onclick = saveBill;
+  $("#billCancel").onclick = () => { $("#billForm").classList.add("hidden"); editingBill = null; };
+  $("#billDelete").onclick = deleteBill;
+  $("#b-kek").onchange = () => onBillKekChange();
+  $("#b-group").onchange = () => fillTypeSelects($("#b-group"), $("#b-type"), $("#b-group").value);
+  $("#impParse").onclick = parseImport;
+  $("#impSave").onclick = saveImport;
+  $("#impCancel").onclick = () => $("#importBox").classList.add("hidden");
+}
+
 function switchTab(tab) {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
-  ["add", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== tab));
+  ["add", "pay", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== tab));
 }
 function bindUI() {
+  bindPayUI();
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
-  $("#alertBanner").onclick = () => switchTab("remind");
+  $("#alertBanner").onclick = () => switchTab($("#alertBanner").dataset.go || "remind");
   $("#cancelEdit").onclick = () => { endEdit(); switchTab("list"); };
   $("#form").onsubmit = saveRecord;
   $("#f-group").onchange = onGroupChange;
   $("#f-type").onchange = onTypeChange;
   $("#f-tax").onchange = () => onTaxChange();
+  $("#f-ei").onchange = updateEiTip;
   $("#f-mcMula").onchange = () => { if (!$("#f-mcTamat").value) $("#f-mcTamat").value = $("#f-mcMula").value; };
   $("#filterGroup").onchange = renderList;
   $("#search").oninput = renderList;

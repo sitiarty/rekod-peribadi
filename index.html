@@ -96,6 +96,8 @@
   .bill .bs{font-size:12px;color:var(--muted)}
   .bill .ba{font-weight:700;white-space:nowrap;text-align:right}
   .bill .bx{display:flex;gap:10px;margin-top:2px}
+  .bill .bx button.up{font-weight:600;text-decoration:none;border:1px solid var(--brand);border-radius:6px;padding:2px 8px}
+  .bill .bx{flex-wrap:wrap;align-items:center}
   .bill .bx button,.bill .bx a{font:inherit;font-size:12px;background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;cursor:pointer}
   .improw{display:grid;grid-template-columns:22px 1fr 78px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
   .improw input[type=checkbox]{width:18px;height:18px}
@@ -118,6 +120,31 @@
   .sharebtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
   .sharebtn span{font-size:11px;color:var(--muted)}
   .sharebtn:last-child{border-style:dashed}
+  #stmtText{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:10px;max-height:340px;overflow:auto;margin:6px 0}
+  #printArea{display:none}
+  @media print{
+    body{background:#fff}
+    body > *:not(#printArea){display:none !important}
+    #printArea{display:block;color:#000;font:12px/1.4 system-ui,sans-serif;padding:0 4mm}
+    #printArea h1{font-size:18px;margin:0}
+    #printArea h2{font-size:14px;margin:14px 0 4px;display:flex;justify-content:space-between}
+    #printArea h2 span{font-weight:400;font-size:12px}
+    #printArea .sub{color:#555;margin:2px 0 8px}
+    #printArea table{width:100%;border-collapse:collapse}
+    #printArea th,#printArea td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left}
+    #printArea .n{text-align:right;white-space:nowrap}
+    #printArea tr.todo td{color:#666}
+    #printArea tfoot td{font-weight:600;border-bottom:0}
+    #printArea tr.left td{border-top:2px solid #000}
+    #printArea .tot{margin-top:12px;padding:8px;border:1px solid #000}
+  }
+  .budbtn{font:inherit;font-size:12px;margin-top:4px;padding:3px 8px;border-radius:6px;border:1px solid var(--brand);background:#fff;color:var(--brand);cursor:pointer}
+  .budbtn.empty{border-style:dashed}
+  .budedit{background:var(--bg);border-radius:10px;padding:10px;margin:8px 0}
+  .budedit input[type=number]{margin:6px 0}
+  .budedit .chk input{width:18px;height:18px}
+  #stmtBox .monthnav{margin:4px 0 6px}
+  #stmtBox .monthnav b{flex:1;text-align:center}
   #alertBanner{cursor:pointer;margin:0 0 10px}
   fieldset{border:1px dashed var(--line);border-radius:10px;padding:2px 10px 10px;margin:12px 0 0}
   legend{font-size:12px;color:var(--muted);padding:0 4px}
@@ -223,12 +250,29 @@
         <button type="button" id="mNext" aria-label="Bulan seterusnya">›</button>
       </div>
       <div id="saveState" class="savestate"></div>
+      <input type="file" id="billFile" accept="image/*,application/pdf" multiple class="hidden">
       <div id="payStats" class="stats"></div>
       <div id="payGroups"></div>
       <div class="acts">
         <button type="button" id="addBillBtn">+ Tambah bayaran</button>
         <button type="button" id="importBtn">📋 Tampal senarai</button>
+        <button type="button" id="stmtBtn">📤 Penyata bulanan</button>
         <button type="button" id="resetBills" style="color:var(--bad);border-color:var(--bad)">🗑 Padam semua bayaran</button>
+      </div>
+
+      <!-- penyata untuk dikongsi -->
+      <div id="stmtBox" class="svc hidden">
+        <h3 id="stmtTitle" style="margin-top:0">Penyata</h3>
+        <p class="hint" style="margin-top:0">Pilih bulan dengan ‹ ›. Ringkasan bayaran untuk dikongsi (cth. kepada suami). Gambar resit tidak dihantar; ia kekal dalam Google Drive anda.</p>
+        <div class="monthnav"><button type="button" id="sPrev" aria-label="Bulan sebelum">‹</button><b id="stmtMonth"></b><button type="button" id="sNext" aria-label="Bulan seterusnya">›</button></div>
+        <pre id="stmtText"></pre>
+        <button class="btn" type="button" id="stmtShare">📤 Kongsi (WhatsApp / lain-lain)</button>
+        <div class="row">
+          <div><button class="btn ghost" type="button" id="stmtCopy">📋 Salin teks</button></div>
+          <div><button class="btn ghost" type="button" id="stmtPrint">🖨️ Simpan PDF / Cetak</button></div>
+        </div>
+        <button class="btn ghost" type="button" id="stmtClose">Tutup</button>
+        <div id="stmtMsg" class="msg"></div>
       </div>
 
       <!-- borang bayaran tetap -->
@@ -311,6 +355,7 @@
   </div>
 </main>
 
+<div id="printArea"></div>
 <script>
 /* =================== TETAPAN — ISI CLIENT ID ANDA =================== */
 const CONFIG = {
@@ -477,7 +522,7 @@ const DATA_NAME = "rekod.json";
 const $ = s => document.querySelector(s);
 const rm = n => (Number(n) || 0).toLocaleString("en-MY", {minimumFractionDigits:2, maximumFractionDigits:2});
 const dmy = iso => iso ? iso.split("-").reverse().join("/") : "";
-let records = [], bills = [], paid = {}, budget = {};
+let records = [], bills = [], paid = {}, budget = {}, budgetMonth = {};
 
 /* ---------- Pengiraan (fungsi tulen) ---------- */
 function localISO(d = new Date()) {
@@ -894,7 +939,8 @@ async function uploadFile(file, folderPath, name) {
 async function dataFile() { return findOne(DATA_NAME, await ensureFolder(CONFIG.rootFolder), "application/json"); }
 function normData(json) {
   return {records: Array.isArray(json?.records) ? json.records : [], bills: Array.isArray(json?.bills) ? json.bills : [],
-          paid: json?.paid && typeof json.paid === "object" ? json.paid : {}, budget: json?.budget && typeof json.budget === "object" ? json.budget : {}};
+          paid: json?.paid && typeof json.paid === "object" ? json.paid : {}, budget: json?.budget && typeof json.budget === "object" ? json.budget : {},
+          budgetMonth: json?.budgetMonth && typeof json.budgetMonth === "object" ? json.budgetMonth : {}};
 }
 async function readData() {
   const f = await dataFile();
@@ -910,7 +956,9 @@ async function writeData(data, file) {
   const m = multipartBody({name: DATA_NAME, mimeType: "application/json", parents: [await ensureFolder(CONFIG.rootFolder)]}, content);
   return driveOk(`${UPLOAD}/files?uploadType=multipart&fields=id,version`, {method: "POST", headers: {"Content-Type": m.type}, body: m.body});
 }
-function applyData(d) { records = d.records; bills = d.bills; paid = d.paid; budget = d.budget; }
+function applyData(d) { records = d.records; bills = d.bills; paid = d.paid; budget = d.budget; budgetMonth = d.budgetMonth || {}; }
+/* Bajet bagi sesuatu bulan: bajet tetap, ditimpa oleh bajet khas bulan itu (jika ada). */
+function budgetFor(key) { return {...budget, ...(budgetMonth?.[key] || {})}; }
 /* Baca terkini -> ubah -> semak versi tak berubah -> tulis. Elak data hilang jika guna 2 peranti. */
 async function updateData(mutate) {
   for (let i = 0; i < 4; i++) {
@@ -1393,12 +1441,13 @@ function fillTypeSelects(gSel, tSel, g, t) {
   if (t && findType(gSel.value, t)) tSel.value = t;
 }
 function payers() {
-  return [...new Set([...bills.map(b => b.pembayar).filter(Boolean), ...Object.keys(budget || {})])];
+  return [...new Set([...bills.map(b => b.pembayar).filter(Boolean), ...Object.keys(budget || {}), ...Object.values(budgetMonth || {}).flatMap(o => Object.keys(o))])];
 }
 function renderPay() {
   if (!payMonth) payMonth = defaultPayMonth();
+  if (!$("#stmtBox").classList.contains("hidden")) { $("#stmtMonth").textContent = monthLabel(payMonth); $("#stmtText").textContent = statementText(payMonth); }
   $("#mLabel").textContent = monthLabel(payMonth);
-  const sum = monthSummary(bills, payMonth, paid, records, budget);
+  const sum = monthSummary(bills, payMonth, paid, records, budgetFor(payMonth));
   const st = $("#payStats"); st.innerHTML = "";
   [[`${sum.done} / ${sum.count}`, "Dah dibayar"], ["RM " + rm(sum.paidAmt), "Jumlah dibayar"], ["RM " + rm(sum.planned - sum.paidAmt), "Belum dibayar"]]
     .forEach(([v, l]) => { const s = el("div", "stat"); s.append(el("b", null, v), el("span", null, l)); st.append(s); });
@@ -1408,12 +1457,14 @@ function renderPay() {
   for (const g of sum.groups) {
     if (!g.items.length && g.budget == null) continue;
     const sec = el("div", "payer"), ph = el("div", "ph");
-    const bud = el("button", "link", g.budget != null ? `Bajet RM ${rm(g.budget)}` : "Tetapkan bajet");
-    bud.type = "button"; bud.onclick = () => setBudget(g.name, g.budget);
+    const special = budgetMonth?.[payMonth]?.[g.name] != null;
+    const bud = el("button", "budbtn" + (g.budget == null ? " empty" : ""), g.budget != null ? `💰 Bajet RM ${rm(g.budget)}${special ? " (bulan ini)" : ""}` : "💰 Tetapkan bajet");
+    bud.type = "button"; bud.onclick = () => openBudgetEditor(sec, g.name, g.budget, special);
     const right = el("span");
     right.append(`Jumlah RM ${rm(g.planned)}${g.unknown ? ` + ${g.unknown} belum tahu` : ""}`);
     if (g.left != null) right.append(el("br"), el("b", null, `Baki RM ${rm(g.left)}`));
     const left = el("div"); left.append(el("b", null, g.name), el("br"), bud);
+    if (g.budget == null && g.items.length) right.append(el("br"), el("span", "hint", "Tiada bajet"));
     ph.append(left, right); sec.append(ph);
     for (const it of g.items) sec.append(billRow(it));
     box.append(sec);
@@ -1437,10 +1488,17 @@ function billRow(it) {
   if (!done && it.status === "late") s.prepend(pill(`⚠ lewat ${-it.days} hari`, "exp"), " ");
   if (!done && it.status === "soon") s.prepend(pill(it.days === 0 ? "hari ini" : `${it.days} hari lagi`, "soon"), " ");
   m.append(s);
+  const rec = linkedRecord(b, payMonth);
+  const nFiles = rec?.files?.length || 0;
+  const busy = uploadingBills.has(b.id + "|" + payMonth);
+  if (busy) s.append(" ", pill("⏳ memuat naik resit…", "soon"));
+  else if (done && !nFiles) s.append(" ", pill("tiada resit", "soon"));
   const x = el("div", "bx");
-  if (!done) { const r = el("button", null, "+ Resit"); r.type = "button"; r.onclick = () => payWithReceipt(b); x.append(r); }
-  const rec = done && it.paid.recordId ? records.find(r => r.id === it.paid.recordId) : null;
-  if (rec && rec.files?.length) { const a = el("a", null, "Lihat resit"); a.href = rec.files[0].url; a.target = "_blank"; a.rel = "noopener"; x.append(a); }
+  if (!busy) { const u = el("button", "up", nFiles ? "📎 Tambah resit" : "📎 Upload resit"); u.type = "button"; u.onclick = () => pickReceipt(b); x.append(u); }
+  if (nFiles) {
+    rec.files.forEach((f, i) => { const a = el("a", null, nFiles > 1 ? `Resit ${i + 1}` : "Lihat resit"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; x.append(a); });
+  }
+  if (!done && !busy) { const r = el("button", null, "Borang"); r.type = "button"; r.title = "Isi borang penuh (cukai, nota, dll.)"; r.onclick = () => payWithReceipt(b); x.append(r); }
   const e = el("button", null, "Ubah"); e.type = "button"; e.onclick = () => openBillForm(b); x.append(e);
   if (b.hari) { const c = el("a", null, "📅"); c.href = billCalendarLink(b); c.target = "_blank"; c.rel = "noopener"; c.title = "Peringatan berulang di Google Calendar"; x.append(c); }
   m.append(x);
@@ -1448,10 +1506,85 @@ function billRow(it) {
   row.append(tick, m, el("div", "ba", amt != null && !Number.isNaN(Number(amt)) ? "RM " + rm(amt) : "—"));
   return row;
 }
+/* ---------- Upload resit terus pada bayaran ---------- */
+const uploadingBills = new Set();
+let pickTarget = null;
+function linkedRecord(b, key) {
+  const p = paid?.[key]?.[b.id];
+  return (p?.recordId && records.find(r => r.id === p.recordId)) || records.find(r => r.bayaranId === b.id && r.bulan === key) || null;
+}
+async function pickReceipt(b) {
+  // log masuk dahulu jika sesi tamat (popup mesti dari klik)
+  if (!(accessToken && tokenExp > Date.now() + 60_000)) {
+    try { await login(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+    alert("Sudah log masuk. Tekan 📎 sekali lagi untuk pilih resit.");
+    return;
+  }
+  pickTarget = {bill: b, month: payMonth};
+  const inp = $("#billFile"); inp.value = ""; inp.click();
+}
+async function onReceiptPicked() {
+  const files = [...$("#billFile").files], t = pickTarget; pickTarget = null;
+  if (!files.length || !t) return;
+  const {bill: b, month: key} = t, tag = b.id + "|" + key;
+  const p0 = paid?.[key]?.[b.id];
+  let jumlah = p0 ? p0.jumlah : b.jumlah;
+  if (jumlah == null) {
+    const ans = prompt(`Jumlah dibayar untuk ${b.nama} (RM):`, "");
+    if (ans == null) return;
+    jumlah = Math.round(parseFloat(String(ans).replace(/[^\d.]/g, "")) * 100) / 100;
+    if (!(jumlah >= 0)) return alert("Jumlah tidak sah.");
+  }
+  const tarikh = p0?.tarikh || localISO();
+  uploadingBills.add(tag);
+  // tanda dibayar serta-merta (optimistik), resit dimuat naik di belakang
+  const optMut = s => { if (!s.paid[key]?.[b.id]) (s.paid[key] ||= {})[b.id] = {tarikh, jumlah}; return s; };
+  applyData(optMut(localState()));
+  renderAll(); setSaving("busy", `⏳ Memuat naik resit ${b.nama}…`);
+  pendingOps.push(optMut);
+  saveChain = saveChain.then(async () => {
+    try {
+      const existing = linkedRecord(b, key);
+      const g = GROUPS.find(x => x.name === b.kumpulan) ? b.kumpulan : "Lain-lain";
+      const jenis = findType(g, b.jenis) ? b.jenis : GROUPS.find(x => x.name === g).types[0].name;
+      const base = existing || {tarikh, kumpulan: g, jenis, tajuk: b.nama, plat: b.plat || undefined};
+      const folder = `${CONFIG.rootFolder}/${base.tarikh.slice(0, 4)}/${safeName(base.kumpulan)}`;
+      const start = existing?.files?.length || 0, multi = start + files.length > 1, uploaded = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = await shrinkImage(files[i]);
+        const ext = (file.name.match(/\.(\w+)$/) || [, file.type === "application/pdf" ? "pdf" : "jpg"])[1].toLowerCase();
+        const nm = `${base.tarikh}_${safeName(b.nama)}_${key}${jumlah ? "_RM" + Number(jumlah).toFixed(2) : ""}${multi ? "_" + (start + i + 1) : ""}.${ext}`;
+        const item = await uploadFile(file, folder, nm);
+        uploaded.push({id: item.id, url: item.webViewLink, name: nm});
+      }
+      const recId = existing?.id || newId();
+      await updateData(d => {
+        const i = d.records.findIndex(r => r.id === recId);
+        if (i >= 0) d.records[i] = {...d.records[i], files: [...(d.records[i].files || []), ...uploaded], bayaranId: b.id, bulan: key};
+        else d.records.push({id: recId, tarikh, kumpulan: g, jenis, tajuk: b.nama, jumlah,
+          cukai: findType(g, jenis)?.tax || null, einvois: findType(g, jenis)?.tax ? "Tidak" : null, syaratOk: findType(g, jenis)?.tax ? [] : undefined,
+          plat: b.plat || undefined, nota: `Bayaran ${monthLabel(key)}${b.pembayar ? " (" + b.pembayar + ")" : ""}`,
+          files: uploaded, bayaranId: b.id, bulan: key, dibuat: new Date().toISOString()});
+        const cur = d.paid[key]?.[b.id];
+        (d.paid[key] ||= {})[b.id] = {tarikh: cur?.tarikh || tarikh, jumlah: cur?.jumlah ?? jumlah, recordId: recId};
+        return d;
+      });
+    } catch (e) {
+      try { applyData((await readData()).data); } catch (_) {}
+      alert(`Gagal muat naik resit ${b.nama}: ${e.message}`);
+    } finally {
+      uploadingBills.delete(tag); pendingOps.splice(pendingOps.indexOf(optMut), 1);
+      let st = localState(); for (const m of pendingOps) st = m(st);
+      applyData(st); renderAll();
+      if (!pendingOps.length) setSaving("ok", "✓ Resit disimpan");
+    }
+  });
+}
+
 /* Simpan "optimistik": skrin dikemas kini serta-merta, simpan ke Drive berjalan di belakang (ikut giliran). */
 const pendingOps = [];
 let saveChain = Promise.resolve();
-function localState() { return structuredClone({records, bills, paid, budget}); }
+function localState() { return structuredClone({records, bills, paid, budget, budgetMonth}); }
 function setSaving(state, text) {
   const s = $("#saveState"); if (!s) return;
   s.className = "savestate " + state;
@@ -1581,16 +1714,41 @@ async function deleteBill() {
     $("#billForm").classList.add("hidden"); editingBill = null; renderAll();
   } catch (e) { show($("#billMsg"), "bad", "Gagal: " + e.message); }
 }
-async function setBudget(name, cur) {
-  const ans = prompt(`Bajet / gaji bulanan untuk ${name} (RM). Kosongkan untuk buang:`, cur != null ? String(cur) : "");
-  if (ans == null) return;
-  const v = ans.trim() === "" ? null : Math.round(parseFloat(ans.replace(/[^\d.]/g, "")) * 100) / 100;
-  if (v != null && !(v >= 0)) return alert("Jumlah tidak sah.");
-  try {
-    await ensureLogin();
-    await updateData(d => { if (v == null) delete d.budget[name]; else d.budget[name] = v; return d; });
-    renderAll();
-  } catch (e) { alert("Gagal: " + e.message); }
+function openBudgetEditor(sec, name, cur, special) {
+  document.querySelectorAll(".budedit").forEach(x => x.remove());
+  const box = el("div", "budedit");
+  box.append(el("b", null, `Bajet / gaji bulanan: ${name}`));
+  const inp = el("input"); inp.type = "number"; inp.inputMode = "decimal"; inp.step = "0.01"; inp.min = "0"; inp.placeholder = "cth. 6000"; inp.value = cur ?? "";
+  const mk = (val, label, checked) => { const l = el("label", "chk"), r = el("input"); r.type = "radio"; r.name = "budscope"; r.value = val; r.checked = checked; l.append(r, el("span", null, label)); return l; };
+  box.append(inp, mk("all", "Semua bulan (bajet tetap)", !special), mk("month", `${monthLabel(payMonth)} sahaja (cth. bonus / gaji berbeza)`, special));
+  const acts = el("div", "acts");
+  const save = el("button", null, "Simpan"); save.type = "button";
+  const del = el("button", null, "Buang bajet"); del.type = "button"; del.style.color = "var(--bad)"; del.style.borderColor = "var(--bad)";
+  const cancel = el("button", null, "Batal"); cancel.type = "button"; cancel.onclick = () => box.remove();
+  const key = payMonth;
+  save.onclick = async () => {
+    const v = Math.round(parseFloat(String(inp.value).replace(/[^\d.]/g, "")) * 100) / 100;
+    if (!(v >= 0)) return alert("Isi jumlah bajet.");
+    const scope = box.querySelector("input[name=budscope]:checked").value;
+    try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+    box.remove();
+    optimistic(d => {
+      d.budgetMonth ||= {};
+      if (scope === "all") { d.budget[name] = v; if (d.budgetMonth[key]) delete d.budgetMonth[key][name]; }
+      else (d.budgetMonth[key] ||= {})[name] = v;
+      return d;
+    });
+  };
+  del.onclick = async () => {
+    const isSpecial = budgetMonth?.[key]?.[name] != null;
+    if (!confirm(isSpecial ? `Buang bajet khas ${monthLabel(key)} untuk ${name}? (Bajet tetap akan digunakan.)` : `Buang bajet tetap untuk ${name}?`)) return;
+    try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+    box.remove();
+    optimistic(d => { d.budgetMonth ||= {}; if (isSpecial) delete d.budgetMonth[key][name]; else delete d.budget[name]; return d; });
+  };
+  acts.append(save); if (cur != null) acts.append(del); acts.append(cancel); box.append(acts);
+  sec.querySelector(".ph").after(box);
+  inp.focus();
 }
 
 function openImport() {
@@ -1644,7 +1802,7 @@ async function saveImport() {
     await ensureLogin();
     await updateData(d => {
       if (replace) {
-        d.bills = []; d.paid = {}; d.budget = {};
+        d.bills = []; d.paid = {}; d.budget = {}; d.budgetMonth = {};
         d.records = d.records.map(r => { if (!r.bayaranId) return r; const {bayaranId, bulan, ...rest} = r; return rest; });
       }
       d.bills.push(...newBills);
@@ -1665,7 +1823,7 @@ async function resetBills() {
   try {
     await ensureLogin();
     await updateData(d => {
-      d.bills = []; d.paid = {}; d.budget = {};
+      d.bills = []; d.paid = {}; d.budget = {}; d.budgetMonth = {};
       d.records = d.records.map(r => { if (!r.bayaranId) return r; const {bayaranId, bulan, ...rest} = r; return rest; });
       return d;
     });
@@ -1674,7 +1832,92 @@ async function resetBills() {
     alert("Semua bayaran dipadam. Tekan \"📋 Tampal senarai\" untuk masukkan senarai baru.");
   } catch (e) { alert("Gagal: " + e.message); }
 }
+/* ---------- Penyata bulanan untuk dikongsi ---------- */
+function statementData(key) {
+  const sum = monthSummary(bills, key, paid, records, budgetFor(key));
+  return {key, sum, groups: sum.groups.filter(g => g.items.length || g.budget != null).map(g => ({...g,
+    rows: g.items.map(i => {
+      const done = i.status === "paid", amt = done ? i.paid.jumlah : i.b.jumlah;
+      const rec = linkedRecord(i.b, key);
+      return {nama: i.b.nama, done, amt: amt ?? null, tarikh: done ? i.paid.tarikh : null, resit: !!rec?.files?.length,
+              status: i.status, due: i.due, kek: i.b.kekerapan};
+    })}))};
+}
+function statementText(key) {
+  const d = statementData(key), L = [];
+  const money = v => v == null ? "(belum tahu)" : "RM " + rm(v);
+  L.push(`*Penyata Perbelanjaan ${monthLabel(key)}*`, `_Dikemas kini ${dmy(localISO())}_`, "");
+  for (const g of d.groups) {
+    L.push(`*${g.name}*${g.budget != null ? ` (Bajet RM ${rm(g.budget)})` : ""}`);
+    for (const r of g.rows) {
+      const flag = r.done ? "✅" : r.status === "late" ? "⚠️" : "⬜";
+      const extra = [r.done && r.resit ? "📎" : "", !r.done && r.status === "late" ? "lewat" : "", r.kek === "tahunan" ? "tahunan" : r.kek === "sekali" ? "sekali" : ""].filter(Boolean).join(" ");
+      L.push(`${flag} ${r.nama} – ${r.amt == null && r.done ? "—" : money(r.amt)}${extra ? " " + extra : ""}`);
+    }
+    L.push(`Jumlah: RM ${rm(g.planned)}${g.unknown ? ` + ${g.unknown} belum tahu` : ""}`);
+    L.push(`Dah bayar: RM ${rm(g.paidAmt)} · Belum: RM ${rm(g.planned - g.paidAmt)}`);
+    if (g.left != null) L.push(`*Baki bajet: RM ${rm(g.left)}*`);
+    L.push("");
+  }
+  L.push(`*KESELURUHAN*`, `Dah bayar ${d.sum.done}/${d.sum.count} item · RM ${rm(d.sum.paidAmt)}`, `Belum bayar: RM ${rm(d.sum.planned - d.sum.paidAmt)}`);
+  L.push("", "✅ dah bayar · ⬜ belum · ⚠️ lewat · 📎 ada resit");
+  return L.join("\n");
+}
+function statementHTML(key) {
+  const d = statementData(key), esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  let h = `<h1>Penyata Perbelanjaan ${esc(monthLabel(key))}</h1><p class="sub">Dikemas kini ${dmy(localISO())}</p>`;
+  for (const g of d.groups) {
+    h += `<h2>${esc(g.name)}${g.budget != null ? ` <span>Bajet RM ${rm(g.budget)}</span>` : ""}</h2><table><thead><tr><th></th><th>Bayaran</th><th>Tarikh bayar</th><th class="n">Jumlah (RM)</th></tr></thead><tbody>`;
+    for (const r of g.rows) h += `<tr class="${r.done ? "" : "todo"}"><td>${r.done ? "✅" : r.status === "late" ? "⚠️" : "⬜"}</td><td>${esc(r.nama)}${r.resit ? " 📎" : ""}${r.kek !== "bulanan" ? ` <small>(${r.kek})</small>` : ""}</td><td>${r.done ? dmy(r.tarikh) : r.due ? "Perlu bayar " + dmy(r.due) : "Belum"}</td><td class="n">${r.amt == null ? "—" : rm(r.amt)}</td></tr>`;
+    h += `</tbody><tfoot><tr><td></td><td>Jumlah${g.unknown ? ` (+${g.unknown} belum tahu)` : ""}</td><td></td><td class="n">${rm(g.planned)}</td></tr>
+          <tr><td></td><td>Dah bayar / Belum</td><td></td><td class="n">${rm(g.paidAmt)} / ${rm(g.planned - g.paidAmt)}</td></tr>
+          ${g.left != null ? `<tr class="left"><td></td><td>Baki bajet</td><td></td><td class="n">${rm(g.left)}</td></tr>` : ""}</tfoot></table>`;
+  }
+  h += `<div class="tot"><b>Keseluruhan:</b> dah bayar ${d.sum.done}/${d.sum.count} item · RM ${rm(d.sum.paidAmt)} · belum RM ${rm(d.sum.planned - d.sum.paidAmt)}</div>
+        <p class="sub">✅ dah bayar · ⬜ belum · ⚠️ lewat · 📎 ada resit (disimpan dalam Google Drive)</p>`;
+  return h;
+}
+function openStatement() {
+  $("#billForm").classList.add("hidden"); $("#importBox").classList.add("hidden");
+  const box = $("#stmtBox"); box.classList.remove("hidden");
+  $("#stmtTitle").textContent = "Penyata bulanan";
+  $("#stmtMonth").textContent = monthLabel(payMonth);
+  $("#stmtText").textContent = statementText(payMonth);
+  $("#stmtMsg").className = "msg";
+  box.scrollIntoView({behavior: "smooth", block: "start"});
+}
+async function shareStatement() {
+  const text = statementText(payMonth), title = `Penyata Perbelanjaan ${monthLabel(payMonth)}`;
+  if (navigator.share) {
+    try { await navigator.share({title, text}); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+async function copyStatement() {
+  const text = statementText(payMonth);
+  try { await navigator.clipboard.writeText(text); show($("#stmtMsg"), "ok", "Disalin. Tampal dalam WhatsApp / mesej."); }
+  catch (_) {
+    const r = document.createRange(); r.selectNodeContents($("#stmtText"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    show($("#stmtMsg"), "info", "Teks dipilih. Tekan Salin / Copy.");
+  }
+}
+function printStatement() {
+  $("#printArea").innerHTML = statementHTML(payMonth);
+  const old = document.title; document.title = `Penyata ${monthLabel(payMonth)}`;
+  window.print();
+  setTimeout(() => { document.title = old; }, 1000);
+}
+
 function bindPayUI() {
+  $("#stmtBtn").onclick = openStatement;
+  $("#sPrev").onclick = () => { payMonth = addMonthKey(payMonth, -1); renderPay(); };
+  $("#sNext").onclick = () => { payMonth = addMonthKey(payMonth, 1); renderPay(); };
+  $("#stmtShare").onclick = shareStatement;
+  $("#stmtCopy").onclick = copyStatement;
+  $("#stmtPrint").onclick = printStatement;
+  $("#stmtClose").onclick = () => $("#stmtBox").classList.add("hidden");
+  $("#billFile").onchange = onReceiptPicked;
   $("#resetBills").onclick = resetBills;
   $("#imp-replace").onchange = () => { if ($("#imp-text").value.trim()) parseImport(); };
   $("#mPrev").onclick = () => { payMonth = addMonthKey(payMonth, -1); renderPay(); };

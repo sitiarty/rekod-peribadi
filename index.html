@@ -28,9 +28,37 @@
   .btn{display:inline-block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font:inherit;font-weight:600}
   .btn:disabled{opacity:.6}
   .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
-  .tabs{display:flex;gap:5px;margin-bottom:12px}
-  .tabs button{flex:1;padding:9px 2px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;color:var(--ink);min-width:0}
-  .tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+  .tabs button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;border:0;border-radius:10px;background:none;font:inherit;color:var(--muted);min-width:0;cursor:pointer}
+  .tabs button .ic{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.75}
+  .tabs button .lb{font-size:10.5px;white-space:nowrap}
+  .tabs button.on{color:var(--brand);font-weight:700}
+  .tabs button.on .ic{filter:none;opacity:1}
+  .tabs .badge{position:absolute;top:0;right:calc(50% - 22px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;line-height:17px;text-align:center}
+  main{padding-bottom:84px}
+  .dtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .dtile{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .dtile .dl{font-size:12px;color:var(--muted)}
+  .dtile b{font-size:19px;color:var(--ink)}
+  .dtile .ds{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+  .dtile.pos b{color:var(--ok)} .dtile.neg b{color:var(--bad)} .dtile.warn b{color:var(--warn)}
+  .dtile.warn{cursor:pointer}
+  .donutwrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .donut{width:190px;height:190px;flex:none}
+  .donut .seg{cursor:pointer;transition:opacity .15s} .donut:hover .seg:not(:hover):not(.hl){opacity:.55} .donut .seg.hl{opacity:1}
+  .donut text{pointer-events:none}
+  .donut .dc1{font-size:12px;fill:var(--muted)} .donut .dc2{font-size:19px;font-weight:700;fill:var(--ink)}
+  .dlegend{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
+  .dlrow{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-size:13px;padding:4px 6px;border-radius:6px}
+  .dlrow.hl{background:var(--bg)}
+  .dlrow i{width:10px;height:10px;border-radius:3px}
+  .dlrow .dlp{color:var(--muted);font-size:12px}
+  .trend{width:100%;height:auto;display:block}
+  .trend .grid{stroke:#eceef1;stroke-width:1} .trend .ax{font-size:10px;fill:var(--muted)} .trend .axsel{fill:var(--ink);font-weight:700}
+  .trend .bar{fill:#9dc8f7} .trend .bar.sel{fill:#257de0} .trend .barg{cursor:pointer;outline:none} .trend .barg.hl .bar,.trend .barg:focus .bar{fill:#1b64be}
+  .trend .vlab{font-size:10px;font-weight:700;fill:var(--ink)}
+  .trend .budline{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3} .trend .budlab{font-size:10px;fill:var(--muted)}
+  .dtable summary{font-size:12px;color:var(--brand);cursor:pointer;margin-top:8px}
   .msg{padding:10px;border-radius:8px;margin-top:10px;font-size:14px;display:none}
   .msg.ok{display:block;background:#ecfdf3;color:var(--ok)}.msg.bad{display:block;background:#fef2f2;color:var(--bad)}.msg.info{display:block;background:#eff6ff;color:var(--brand)}
   table{width:100%;border-collapse:collapse;font-size:13px}
@@ -181,16 +209,40 @@
   <div id="app" class="hidden">
     <div id="sharePanel" class="card hidden"></div>
     <div id="alertBanner" class="msg"></div>
-    <div class="tabs">
-      <button data-tab="add" class="on">+ Tambah</button>
-      <button data-tab="pay">Bayaran</button>
-      <button data-tab="list">Senarai</button>
-      <button data-tab="remind">Peringatan</button>
-      <button data-tab="tax">Cukai</button>
-    </div>
+    <nav class="tabs" aria-label="Menu">
+      <button data-tab="dash" class="on"><span class="ic">🏠</span><span class="lb">Utama</span></button>
+      <button data-tab="add"><span class="ic">➕</span><span class="lb">Tambah</span></button>
+      <button data-tab="pay"><span class="ic">💳</span><span class="lb">Bayaran</span><span class="badge hidden"></span></button>
+      <button data-tab="list"><span class="ic">📄</span><span class="lb">Senarai</span></button>
+      <button data-tab="remind"><span class="ic">🔔</span><span class="lb">Peringatan</span><span class="badge hidden"></span></button>
+      <button data-tab="tax"><span class="ic">🧾</span><span class="lb">Cukai</span></button>
+    </nav>
+
+    <!-- UTAMA (DASHBOARD) -->
+    <section id="tab-dash">
+      <div class="card">
+        <div class="monthnav">
+          <button type="button" id="dPrev" aria-label="Bulan sebelum">‹</button>
+          <div style="flex:1;text-align:center"><h2 id="dLabel" style="margin:0"></h2><span class="hint">Ringkasan kewangan bulanan</span></div>
+          <button type="button" id="dNext" aria-label="Bulan seterusnya">›</button>
+        </div>
+        <div id="dTiles" class="dtiles"></div>
+      </div>
+      <div class="card">
+        <h2>Pecahan perbelanjaan</h2>
+        <div id="dDonut"></div>
+      </div>
+      <div class="card">
+        <h2>Trend perbelanjaan 6 bulan</h2>
+        <div id="dTrend"></div>
+        <div id="dTrendCap" class="hint" style="text-align:center"></div>
+        <details class="dtable"><summary>Lihat jadual</summary><div id="dTrendTable"></div></details>
+        <p class="hint">Perbelanjaan = bayaran tetap bulan itu (jumlah dibayar, atau dirancang jika belum) + rekod lain dalam Senarai bertarikh bulan itu.</p>
+      </div>
+    </section>
 
     <!-- TAMBAH -->
-    <section id="tab-add" class="card">
+    <section id="tab-add" class="card hidden">
       <h2 id="formTitle">Rekod baru</h2>
       <div id="payBanner" class="msg"></div>
       <form id="form" novalidate>
@@ -343,6 +395,9 @@
       </div>
       <div id="list"></div>
       <button class="btn ghost" id="csvBtn">Muat turun CSV (tahun dipilih)</button>
+      <button class="btn ghost" id="reorgBtn" type="button">🗂️ Susun semula fail Drive ikut bulan</button>
+      <div class="hint">Pindahkan resit lama ke folder <i>Rekod Peribadi/tahun/bulan/kumpulan</i>. Resit baru disimpan begini secara automatik.</div>
+      <div id="reorgMsg" class="msg"></div>
     </section>
 
     <!-- PERINGATAN -->
@@ -1237,15 +1292,15 @@ function renderTax() {
 }
 function renderAlerts() {
   const n = alertCount(records), np = payAlertCount(bills, paid, records), b = $("#alertBanner");
-  $('[data-tab="remind"]').textContent = n ? `Peringatan (${n})` : "Peringatan";
-  $('[data-tab="pay"]').textContent = np ? `Bayaran (${np})` : "Bayaran";
+  const badge = (tab, v) => { const s = $(`[data-tab="${tab}"] .badge`); s.textContent = v; s.classList.toggle("hidden", !v); };
+  badge("remind", n); badge("pay", np);
   const parts = [];
   if (np) parts.push(`${np} bayaran hampir/lewat`);
   if (n) parts.push(`${n} servis kereta / tarikh tamat`);
   if (parts.length) { b.className = "msg info"; b.textContent = `🔔 ${parts.join(" · ")}. Tekan untuk lihat.`; b.dataset.go = np ? "pay" : "remind"; }
   else { b.className = "msg"; b.textContent = ""; }
 }
-function renderAll() { renderList(); renderPay(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); }
+function renderAll() { renderList(); renderPay(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); renderDash(); }
 
 async function quickOdometer(c) {
   const ans = prompt(`Bacaan odometer sekarang untuk ${c.plat} (km):`, c.projOdo != null ? String(c.projOdo) : "");
@@ -1354,7 +1409,7 @@ function endEdit() {
 
 async function uploadNewFiles(r, startIndex, msg) {
   const raws = [...$("#f-file").files], out = [];
-  const folder = `${CONFIG.rootFolder}/${r.tarikh.slice(0, 4)}/${safeName(r.kumpulan)}`;
+  const folder = folderFor(r);
   const multi = raws.length + startIndex > 1;
   for (let i = 0; i < raws.length; i++) {
     show(msg, "info", `Memuat naik fail ${i + 1}/${raws.length}…`);
@@ -1390,6 +1445,7 @@ async function saveRecord(ev) {
       const orig = editing;
       const removeIds = [...document.querySelectorAll("#existingFiles input:checked")].map(cb => cb.dataset.fileId);
       const kept = (orig.files || []).filter(f => !removeIds.includes(f.id));
+      if (orig.bayaranId) { r.bayaranId = orig.bayaranId; r.bulan = orig.bulan; }
       const added = await uploadNewFiles(r, kept.length, msg);
       Object.assign(r, {bayaranId: orig.bayaranId, bulan: orig.bulan, id: orig.id, dibuat: orig.dibuat, dikemaskini: new Date().toISOString(), files: [...kept, ...added]});
       show(msg, "info", "Mengemas kini rekod…");
@@ -1401,12 +1457,12 @@ async function saveRecord(ev) {
       if (failed) alert(`Rekod dikemas kini, tapi ${failed} fail tidak dapat dibuang.`);
       return;
     }
+    const pb = payingBill;
+    if (pb) { r.bayaranId = pb.bill.id; r.bulan = pb.month; }
     r.files = await uploadNewFiles(r, 0, msg);
     show(msg, "info", "Menyimpan rekod…");
     r.id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
     r.dibuat = new Date().toISOString();
-    const pb = payingBill;
-    if (pb) { r.bayaranId = pb.bill.id; r.bulan = pb.month; }
     await updateData(d => {
       d.records.push(r);
       if (pb) (d.paid[pb.month] ||= {})[pb.bill.id] = {tarikh: r.tarikh, jumlah: r.jumlah, recordId: r.id};
@@ -1451,6 +1507,56 @@ function downloadCSV() {
   const blob = new Blob([toCSV(records.filter(r => inYear(r, y)).sort((a, b) => a.tarikh.localeCompare(b.tarikh)))], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `rekod-peribadi-${y}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- Susunan folder Drive: Rekod Peribadi/<tahun>/<MM Bulan>/<Kumpulan> ---------- */
+function recordMonth(r) { return (r.bayaranId && r.bulan) ? r.bulan : (r.tarikh || localISO()).slice(0, 7); }
+function folderFor(r) {
+  const key = recordMonth(r), [y, m] = key.split("-");
+  return `${CONFIG.rootFolder}/${y}/${m} ${BULAN[Number(m) - 1]}/${safeName(r.kumpulan || "Lain-lain")}`;
+}
+/* Pindahkan fail lama ke folder bulan yang betul, kemudian buang folder lama yang kosong. */
+async function reorganizeFiles() {
+  const msg = $("#reorgMsg"), btn = $("#reorgBtn");
+  const jobs = records.flatMap(r => (r.files || []).map(f => ({r, f})));
+  if (!jobs.length) return show(msg, "info", "Tiada fail untuk disusun.");
+  if (!confirm(`Susun semula ${jobs.length} fail resit ke folder ikut bulan?\n\nContoh: Rekod Peribadi/2026/12 Disember/Kesihatan/\n\nFail hanya dipindahkan (tidak dipadam). Folder lama yang kosong akan dibuang ke Sampah.`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  btn.disabled = true;
+  let moved = 0, same = 0, failed = 0, i = 0;
+  const oldParents = new Set();
+  for (const {r, f} of jobs) {
+    i++; show(msg, "info", `⏳ Menyusun fail ${i}/${jobs.length}…`);
+    try {
+      const target = await ensureFolder(folderFor(r));
+      const meta = await driveOk(`${DRIVE}/files/${f.id}?fields=parents,trashed`);
+      if (meta.trashed) { same++; continue; }
+      const parents = meta.parents || [];
+      if (parents.length === 1 && parents[0] === target) { same++; continue; }
+      const remove = parents.filter(p => p !== target);
+      remove.forEach(p => oldParents.add(p));
+      await driveOk(`${DRIVE}/files/${f.id}?addParents=${target}${remove.length ? "&removeParents=" + remove.join(",") : ""}&fields=id`, {
+        method: "PATCH", headers: {"Content-Type": "application/json"}, body: "{}"});
+      moved++;
+    } catch (e) {
+      if (e instanceof NeedLogin) { btn.disabled = false; return show(msg, "bad", e.message); }
+      failed++;
+    }
+  }
+  // buang folder lama yang dah kosong (hanya folder ciptaan app ini)
+  let cleaned = 0;
+  for (const pid of oldParents) {
+    try {
+      const kids = await driveOk(`${DRIVE}/files?q=${encodeURIComponent(`'${pid}' in parents and trashed=false`)}&fields=files(id)&pageSize=1`);
+      if (!kids.files.length) {
+        await driveOk(`${DRIVE}/files/${pid}?fields=id`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({trashed: true})});
+        for (const [k, v] of folderCache) if (v === pid) folderCache.delete(k);
+        cleaned++;
+      }
+    } catch (_) {}
+  }
+  btn.disabled = false;
+  show(msg, failed ? "bad" : "ok", `✓ ${moved} fail dipindahkan, ${same} dah di tempat betul${cleaned ? `, ${cleaned} folder lama kosong dibuang` : ""}${failed ? `, ${failed} gagal (cuba lagi)` : ""}.`);
 }
 
 /* ---------- UI: Bayaran bulanan ---------- */
@@ -1663,7 +1769,7 @@ async function attachReceipt(b, key, files) {
       const g = GROUPS.find(x => x.name === b.kumpulan) ? b.kumpulan : "Lain-lain";
       const jenis = findType(g, b.jenis) ? b.jenis : GROUPS.find(x => x.name === g).types[0].name;
       const base = existing || {tarikh, kumpulan: g, jenis, tajuk: b.nama, plat: b.plat || undefined};
-      const folder = `${CONFIG.rootFolder}/${base.tarikh.slice(0, 4)}/${safeName(base.kumpulan)}`;
+      const folder = folderFor({...base, bayaranId: b.id, bulan: key});
       const start = existing?.files?.length || 0, multi = start + files.length > 1, uploaded = [];
       for (let i = 0; i < files.length; i++) {
         const file = await shrinkImage(files[i]);
@@ -2170,11 +2276,146 @@ async function useShared(bill) {
   await clearShared();
 }
 
+/* ---------- Dashboard (tab Utama) ---------- */
+/* Warna ikut kumpulan (tetap, tidak ikut kedudukan) - palet kategori yang telah disahkan. */
+const GROUP_COLORS = {
+  "Rumah & bil": "#257de0", "Kereta": "#f47230", "Keluarga": "#00b894", "Pendidikan": "#f2a600",
+  "Insurans & kewangan": "#ee7fac", "Kesihatan": "#008a17", "Percutian": "#6a4ce2", "Pembelian & waranti": "#ec4647"
+};
+const OTHER_COLOR = "#9ca3af";
+const BULAN_PENDEK = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
+/* Perbelanjaan sebulan = bayaran tetap bulan itu (jumlah dibayar, atau jumlah dirancang jika belum)
+   + rekod lain dalam Senarai bertarikh bulan itu yang tidak dipautkan kepada bayaran. */
+function monthExpenses(key) {
+  const byCat = new Map(), add = (cat, v) => byCat.set(cat, (byCat.get(cat) || 0) + v);
+  let total = 0, paidTotal = 0, unpaidAmt = 0, unpaidCount = 0, unknown = 0;
+  for (const b of billsForMonth(bills, key)) {
+    const st = payStatus(b, key, paid, records);
+    const done = st.status === "paid", amt = done ? st.paid.jumlah : b.jumlah;
+    if (!done) { unpaidCount++; if (b.jumlah == null) unknown++; else unpaidAmt += Number(b.jumlah); }
+    if (amt == null) continue;
+    total += Number(amt); if (done) paidTotal += Number(amt);
+    add(b.kumpulan || "Lain-lain", Number(amt));
+  }
+  const billIds = new Set(bills.map(b => b.id));
+  for (const r of records) {
+    if (r.bayaranId && billIds.has(r.bayaranId)) continue;
+    if (!(Number(r.jumlah) > 0) || recordMonth(r) !== key) continue;
+    total += Number(r.jumlah); paidTotal += Number(r.jumlah);
+    add(r.kumpulan || "Lain-lain", Number(r.jumlah));
+  }
+  const bud = budgetFor(key), income = Object.values(bud).reduce((a, v) => a + (Number(v) || 0), 0);
+  return {total, paidTotal, unpaidAmt, unpaidCount, unknown, byCat, income, budgets: bud};
+}
+function svgEl(tag, attrs = {}) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+function rm0(v) { return "RM " + Math.round(v).toLocaleString("en-MY"); }
+
+function renderDash() {
+  if (!payMonth) payMonth = defaultPayMonth();
+  const key = payMonth, e = monthExpenses(key);
+  $("#dLabel").textContent = monthLabel(key);
+  // kad ringkasan
+  const tiles = $("#dTiles"); tiles.innerHTML = "";
+  const tile = (label, value, sub, cls = "") => { const t = el("div", "dtile " + cls); t.append(el("span", "dl", label), el("b", null, value), el("span", "ds", sub)); tiles.append(t); };
+  const payerTxt = Object.entries(e.budgets).map(([k, v]) => `${k} ${rm0(v)}`).join(" · ");
+  tile("Pendapatan / bajet", e.income ? "RM " + rm(e.income) : "—", e.income ? payerTxt : "Tetapkan bajet di tab Bayaran", "inc");
+  tile("Jumlah perbelanjaan", "RM " + rm(e.total), e.income ? `${Math.round(e.total / e.income * 100)}% daripada pendapatan` : `Dah bayar RM ${rm(e.paidTotal)}`);
+  const left = e.income - e.total;
+  tile("Baki", e.income ? (left < 0 ? "−RM " + rm(-left) : "RM " + rm(left)) : "—", e.income ? (left < 0 ? "⚠ Melebihi bajet" : "Selepas semua perbelanjaan") : "Perlukan bajet", e.income ? (left < 0 ? "neg" : "pos") : "");
+  tile("Bil belum bayar", "RM " + rm(e.unpaidAmt), e.unpaidCount ? `${e.unpaidCount} bayaran belum dibayar${e.unknown ? ` (${e.unknown} belum tahu jumlah)` : ""}` : "✓ Semua dah dibayar", e.unpaidCount ? "warn" : "pos");
+  tiles.querySelectorAll(".dtile")[3].onclick = () => switchTab("pay");
+  renderDonut(e);
+  renderTrend(key);
+}
+function renderDonut(e) {
+  const box = $("#dDonut"); box.innerHTML = "";
+  let cats = [...e.byCat.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (!cats.length) { box.append(el("p", "hint", "Tiada perbelanjaan untuk bulan ini lagi.")); return; }
+  // lebih daripada 6 kategori -> selebihnya digabung sebagai "Lain-lain"
+  if (cats.length > 6) { const rest = cats.slice(5).reduce((a, [, v]) => a + v, 0); cats = [...cats.slice(0, 5), ["Lain-lain", rest]]; }
+  const total = cats.reduce((a, [, v]) => a + v, 0);
+  const wrap = el("div", "donutwrap");
+  const svg = svgEl("svg", {viewBox: "0 0 200 200", class: "donut", role: "img", "aria-label": `Pecahan perbelanjaan, jumlah RM ${rm(total)}`});
+  const R = 78, C = 2 * Math.PI * R, GAP = cats.length > 1 ? 2 : 0;
+  let off = 0;
+  const center = svgEl("text", {x: 100, y: 96, "text-anchor": "middle", class: "dc1"}); center.textContent = "Jumlah";
+  const center2 = svgEl("text", {x: 100, y: 118, "text-anchor": "middle", class: "dc2"}); center2.textContent = rm0(total);
+  const legend = el("div", "dlegend");
+  const showCat = (name, v) => { center.textContent = name ? name : "Jumlah"; center2.textContent = rm0(name ? v : total); };
+  cats.forEach(([name, v]) => {
+    const len = v / total * C, color = GROUP_COLORS[name] || OTHER_COLOR;
+    const seg = svgEl("circle", {cx: 100, cy: 100, r: R, fill: "none", stroke: color, "stroke-width": 26,
+      "stroke-dasharray": `${Math.max(len - GAP, 0.5)} ${C}`, "stroke-dashoffset": -off, transform: "rotate(-90 100 100)", tabindex: 0, class: "seg"});
+    const t = svgEl("title"); t.textContent = `${name}: RM ${rm(v)} (${Math.round(v / total * 100)}%)`; seg.append(t);
+    seg.addEventListener("pointerenter", () => { showCat(name, v); row.classList.add("hl"); });
+    seg.addEventListener("pointerleave", () => { showCat(null); row.classList.remove("hl"); });
+    seg.addEventListener("focus", () => showCat(name, v)); seg.addEventListener("blur", () => showCat(null));
+    svg.append(seg);
+    off += len;
+    const row = el("div", "dlrow"), sw = el("i"); sw.style.background = color;
+    row.append(sw, el("span", "dln", name), el("span", "dlp", `${Math.round(v / total * 100)}%`), el("b", null, "RM " + rm(v)));
+    row.addEventListener("pointerenter", () => { showCat(name, v); seg.classList.add("hl"); });
+    row.addEventListener("pointerleave", () => { showCat(null); seg.classList.remove("hl"); });
+    legend.append(row);
+  });
+  svg.append(center, center2);
+  wrap.append(svg, legend); box.append(wrap);
+}
+function renderTrend(key) {
+  const box = $("#dTrend"); box.innerHTML = "";
+  const months = []; for (let i = 5; i >= 0; i--) months.push(addMonthKey(key, -i));
+  const data = months.map(k => ({k, v: monthExpenses(k).total, inc: monthExpenses(k).income}));
+  const income = data[data.length - 1].inc;
+  const maxV = Math.max(1, ...data.map(d => d.v), income);
+  const step = [100, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000].find(s => maxV / s <= 4) || 50000;
+  const top = Math.ceil(maxV / step) * step;
+  const W = 340, H = 190, L = 44, Rr = 6, T = 10, B = 24, pw = W - L - Rr, ph = H - T - B;
+  const y = v => T + ph - v / top * ph;
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H}`, class: "trend", role: "img", "aria-label": "Trend perbelanjaan 6 bulan"});
+  for (let v = 0; v <= top; v += step) {
+    svg.append(svgEl("line", {x1: L, x2: W - Rr, y1: y(v), y2: y(v), class: "grid"}));
+    const t = svgEl("text", {x: L - 6, y: y(v) + 3, "text-anchor": "end", class: "ax"}); t.textContent = v >= 1000 ? `RM ${v / 1000}K` : `RM ${v}`; svg.append(t);
+  }
+  const slot = pw / data.length, bw = Math.min(30, slot * 0.56);
+  const cap = $("#dTrendCap");
+  const setCap = d => { cap.textContent = d ? `${monthLabel(d.k)}: RM ${rm(d.v)}` : "Tekan bar untuk buka bulan itu."; };
+  data.forEach((d, i) => {
+    const x = L + slot * i + (slot - bw) / 2, h = Math.max(d.v / top * ph, d.v > 0 ? 2 : 0), yy = T + ph - h, rad = Math.min(4, h);
+    const sel = d.k === key;
+    const g = svgEl("g", {class: "barg", tabindex: 0});
+    g.append(svgEl("rect", {x: L + slot * i, y: T, width: slot, height: ph, fill: "transparent"})); // kawasan sentuh besar
+    if (h > 0) g.append(svgEl("path", {d: `M${x},${T + ph} V${yy + rad} Q${x},${yy} ${x + rad},${yy} H${x + bw - rad} Q${x + bw},${yy} ${x + bw},${yy + rad} V${T + ph} Z`, class: sel ? "bar sel" : "bar"}));
+    const t = svgEl("title"); t.textContent = `${monthLabel(d.k)}: RM ${rm(d.v)}`; g.append(t);
+    const lb = svgEl("text", {x: x + bw / 2, y: H - 8, "text-anchor": "middle", class: sel ? "ax axsel" : "ax"}); lb.textContent = BULAN_PENDEK[Number(d.k.slice(5)) - 1]; g.append(lb);
+    if (sel && d.v > 0) { const vl = svgEl("text", {x: x + bw / 2, y: yy - 5, "text-anchor": "middle", class: "vlab"}); vl.textContent = rm0(d.v); g.append(vl); }
+    g.addEventListener("pointerenter", () => { g.classList.add("hl"); setCap(d); });
+    g.addEventListener("pointerleave", () => { g.classList.remove("hl"); setCap(null); });
+    g.addEventListener("focus", () => setCap(d));
+    g.addEventListener("click", () => { payMonth = d.k; renderPay(); renderDash(); });
+    svg.append(g);
+  });
+  if (income > 0) {
+    svg.append(svgEl("line", {x1: L, x2: W - Rr, y1: y(income), y2: y(income), class: "budline"}));
+    const t = svgEl("text", {x: W - Rr, y: y(income) - 4, "text-anchor": "end", class: "budlab"}); t.textContent = `Bajet ${rm0(income)}`; svg.append(t);
+  }
+  box.append(svg); setCap(null);
+  // jadual (alternatif kepada graf)
+  const tb = $("#dTrendTable"); tb.innerHTML = "";
+  const table = el("table"), hr = el("tr"); hr.append(el("th", null, "Bulan"), el("th", "num", "Perbelanjaan"), el("th", "num", "Bajet"));
+  const thead = el("thead"); thead.append(hr); table.append(thead);
+  const tbody = el("tbody");
+  data.forEach(d => { const r = el("tr"); r.append(el("td", null, monthLabel(d.k)), el("td", "num", "RM " + rm(d.v)), el("td", "num", d.inc ? "RM " + rm(d.inc) : "—")); tbody.append(r); });
+  table.append(tbody); tb.append(table);
+}
+
 function switchTab(tab) {
+  if (tab === "dash") { try { renderDash(); } catch (_) {} }
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
-  ["add", "pay", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== tab));
+  ["dash", "add", "pay", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== tab));
 }
 function bindUI() {
+  $("#dPrev").onclick = () => { payMonth = addMonthKey(payMonth, -1); renderPay(); renderDash(); };
+  $("#dNext").onclick = () => { payMonth = addMonthKey(payMonth, 1); renderPay(); renderDash(); };
   bindPayUI();
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
   $("#alertBanner").onclick = () => switchTab($("#alertBanner").dataset.go || "remind");
@@ -2189,6 +2430,7 @@ function bindUI() {
   $("#search").oninput = renderList;
   $("#year").onchange = renderAll;
   $("#csvBtn").onclick = downloadCSV;
+  $("#reorgBtn").onclick = reorganizeFiles;
   $("#f-file").onchange = () => {
     const box = $("#previews"); box.innerHTML = "";
     for (const f of $("#f-file").files) {

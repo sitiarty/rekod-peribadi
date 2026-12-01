@@ -144,7 +144,34 @@
   .payer .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:4px}
   .payer .ph b{font-size:15px}
   .payer .ph span{font-size:12px;color:var(--muted);text-align:right}
-  .bill{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .bill{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .bill .bwrap{flex:1;min-width:0}
+  .bill .bh{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:30px}
+  .bill .bh .bm{flex:1;min-width:0}
+  .bill .bh .ba{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+  .bill .ind{font-size:11px;font-weight:400;min-height:13px}
+  .bill .chev{color:#c3c8d0;font-size:20px;line-height:1;transition:transform .15s;width:12px;text-align:center}
+  .bill.open .chev{transform:rotate(90deg);color:var(--brand)}
+  .bill .bx{display:none !important}
+  .bill.open .bx{display:flex !important;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:10px}
+  .bill .nores{color:var(--warn);white-space:nowrap}
+  .psum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .psum div{display:flex;flex-direction:column;gap:2px}
+  .psum span{font-size:12px;color:var(--muted)} .psum b{font-size:16px}
+  .psum .pos b{color:var(--ok)} .psum .warn b{color:var(--warn)}
+  .pbar{height:6px;background:#eceef1;border-radius:3px;overflow:hidden;margin:8px 0 10px}
+  .pbar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+  .chips{display:flex;gap:6px}
+  .chip{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .payer .ph{align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .payer .pt{display:flex;align-items:baseline;gap:8px} .payer .pt b{font-size:15px} .payer .pc{font-size:12px;color:var(--muted)}
+  .payer .blink{font:inherit;font-size:12px;color:var(--brand);background:none;border:0;padding:0;cursor:pointer;margin-top:2px}
+  .payer .pr{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--muted)}
+  .payer .pr b{font-size:15px;color:var(--ink)} .payer .pr .pos{color:var(--ok);font-weight:600} .payer .pr .neg{color:var(--bad);font-weight:600}
+  details.more{display:inline-block} details.more summary{list-style:none;font:inherit;font-size:13px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);cursor:pointer;color:var(--muted)}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more[open] .acts{margin-top:8px}
   .bill .tick{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:15px;line-height:1;color:var(--ok);cursor:pointer;padding:0}
   .bill.done .tick{background:var(--ok);border-color:var(--ok);color:#fff}
   .bill .bm{flex:1;min-width:0}
@@ -375,13 +402,17 @@
       </div>
       <div id="saveState" class="savestate"></div>
       <input type="file" id="billFile" accept="image/*,application/pdf" multiple class="hidden">
-      <div id="payStats" class="stats"></div>
+      <div id="payStats"></div>
       <div id="payGroups"></div>
       <div class="acts">
         <button type="button" id="addBillBtn">+ Tambah bayaran</button>
-        <button type="button" id="importBtn">📋 Tampal senarai</button>
         <button type="button" id="stmtBtn">📤 Penyata bulanan</button>
-        <button type="button" id="resetBills" style="color:var(--bad);border-color:var(--bad)">🗑 Padam semua bayaran</button>
+        <details class="more"><summary>⋯ Lagi</summary>
+          <div class="acts">
+            <button type="button" id="importBtn">📋 Tampal senarai</button>
+            <button type="button" id="resetBills" style="color:var(--bad);border-color:var(--bad)">🗑 Padam semua bayaran</button>
+          </div>
+        </details>
       </div>
 
       <!-- penyata untuk dikongsi -->
@@ -1732,6 +1763,8 @@ function fillTypeSelects(gSel, tSel, g, t) {
 function payers() {
   return [...new Set([...bills.map(b => b.pembayar).filter(Boolean), ...Object.keys(budget || {}), ...Object.values(budgetMonth || {}).flatMap(o => Object.keys(o))])];
 }
+let payFilter = "all";
+const openBills = new Set(); // baris yang sedang dibuka (tunjuk butang tindakan)
 function renderPay() {
   if (!payMonth) payMonth = defaultPayMonth();
   if (!$("#billForm").classList.contains("hidden")) {
@@ -1742,8 +1775,15 @@ function renderPay() {
   $("#mLabel").textContent = monthLabel(payMonth);
   const sum = monthSummary(bills, payMonth, paid, records, budgetFor(payMonth));
   const st = $("#payStats"); st.innerHTML = "";
-  [[`${sum.done} / ${sum.count}`, "Dah dibayar"], ["RM " + rm(sum.paidAmt), "Jumlah dibayar"], ["RM " + rm(sum.planned - sum.paidAmt), "Belum dibayar"]]
-    .forEach(([v, l]) => { const s = el("div", "stat"); s.append(el("b", null, v), el("span", null, l)); st.append(s); });
+  const sumRow = el("div", "psum");
+  [["Jumlah bil", "RM " + rm(sum.planned), ""], ["Dah bayar", "RM " + rm(sum.paidAmt), "pos"], ["Belum bayar", "RM " + rm(sum.planned - sum.paidAmt), sum.planned - sum.paidAmt > 0 ? "warn" : "pos"]]
+    .forEach(([l, v, c]) => { const d = el("div", c); d.append(el("span", null, l), el("b", null, v)); sumRow.append(d); });
+  const pbar = el("div", "pbar"), pfill = el("i"); pfill.style.width = (sum.count ? sum.done / sum.count * 100 : 0) + "%"; pbar.append(pfill);
+  const chips = el("div", "chips");
+  [["all", `Semua ${sum.count}`], ["todo", `Belum bayar ${sum.count - sum.done}`], ["done", `Dah bayar ${sum.done}`]].forEach(([k, l]) => {
+    const c = el("button", "chip" + (payFilter === k ? " on" : ""), l); c.type = "button"; c.onclick = () => { payFilter = k; renderPay(); }; chips.append(c);
+  });
+  st.append(sumRow, pbar, chips);
   const box = $("#payGroups"); box.innerHTML = "";
   if (!bills.length) box.append(el("p", "hint", "Belum ada bayaran tetap. Tekan \"📋 Tampal senarai\" untuk masukkan senarai anda sekali gus, atau \"+ Tambah bayaran\" satu per satu."));
   else if (!sum.count) box.append(el("p", "hint", `Tiada bayaran untuk ${monthLabel(payMonth)}.`));
@@ -1751,21 +1791,27 @@ function renderPay() {
     if (!g.items.length && g.budget == null) continue;
     const sec = el("div", "payer"), ph = el("div", "ph");
     const special = budgetMonth?.[payMonth]?.[g.name] != null;
-    const bud = el("button", "budbtn" + (g.budget == null ? " empty" : ""), g.budget != null ? `💰 Bajet RM ${rm(g.budget)}${special ? " (bulan ini)" : ""}` : "💰 Tetapkan bajet");
+    const nDone = g.items.filter(i => i.status === "paid").length;
+    const left = el("div"), title = el("div", "pt");
+    title.append(el("b", null, g.name), el("span", "pc", `${nDone}/${g.items.length} dibayar`));
+    const bud = el("button", "blink budbtn", g.budget != null ? `Bajet RM ${rm(g.budget)}${special ? " (bulan ini)" : ""} ✎` : "+ Tetapkan bajet");
     bud.type = "button"; bud.onclick = () => openBudgetEditor(sec, g.name, g.budget, special);
-    const right = el("span");
-    right.append(`Jumlah RM ${rm(g.planned)}${g.unknown ? ` + ${g.unknown} belum tahu` : ""}`);
-    if (g.left != null) right.append(el("br"), el("b", null, `Baki RM ${rm(g.left)}`));
-    const left = el("div"); left.append(el("b", null, g.name), el("br"), bud);
-    if (g.budget == null && g.items.length) right.append(el("br"), el("span", "hint", "Tiada bajet"));
+    left.append(title, bud);
+    const right = el("div", "pr");
+    right.append(el("b", null, "RM " + rm(g.planned)), el("span", null, g.unknown ? `+ ${g.unknown} belum tahu` : "jumlah"));
+    if (g.left != null) right.append(el("span", g.left < 0 ? "neg" : "pos", `Baki RM ${rm(g.left)}`));
     ph.append(left, right); sec.append(ph);
-    for (const it of g.items) sec.append(billRow(it));
+    const shown = g.items.filter(i => payFilter === "all" || (payFilter === "done") === (i.status === "paid"));
+    if (!shown.length) sec.append(el("p", "hint", payFilter === "done" ? "Belum ada yang dibayar." : "✓ Semua dah dibayar."));
+    for (const it of shown) sec.append(billRow(it));
     box.append(sec);
   }
 }
 function billRow(it) {
   const b = it.b, done = it.status === "paid";
   const row = el("div", "bill" + (done ? " done" : ""));
+  const okey = b.id + "|" + payMonth;
+  if (openBills.has(okey) || window.__expandAll) row.classList.add("open");
   const tick = el("button", "tick", done ? "✓" : ""); tick.type = "button";
   tick.title = done ? "Batal tanda" : "Tandakan dah bayar";
   tick.onclick = () => done ? unmarkPaid(b) : markPaid(b);
@@ -1777,15 +1823,16 @@ function billRow(it) {
   if (b.kekerapan === "tahunan") bits.push("tahunan");
   if (b.kekerapan === "sekali") bits.push("sekali");
   if (b.plat) bits.push(b.plat);
-  const s = el("div", "bs", bits.join(" · "));
+  if (!done && !it.due && !bits.length) bits.push(b.pembayar ? "Belum bayar" : "");
+  const s = el("div", "bs", bits.filter(Boolean).join(" · "));
   if (!done && it.status === "late") s.prepend(pill(`⚠ lewat ${-it.days} hari`, "exp"), " ");
   if (!done && it.status === "soon") s.prepend(pill(it.days === 0 ? "hari ini" : `${it.days} hari lagi`, "soon"), " ");
   m.append(s);
   const rec = linkedRecord(b, payMonth);
   const nFiles = rec?.files?.length || 0;
   const busy = uploadingBills.has(b.id + "|" + payMonth);
-  if (busy) s.append(" ", pill("⏳ memuat naik resit…", "soon"));
-  else if (done && !nFiles) s.append(" ", pill("tiada resit", "soon"));
+  if (busy) s.append(" ", pill("⏳ memuat naik…", "soon"));
+  else if (done && !nFiles) s.append(" ", el("span", "nores", "· tiada resit"));
   const x = el("div", "bx");
   if (!busy) { const u = el("button", "up", nFiles ? "📎 Tambah resit" : "📎 Upload resit"); u.type = "button"; u.onclick = () => pickReceipt(b); x.append(u); }
   if (!busy && !rec && similarRecords(b, payMonth).length) { const lk = el("button", null, "🔗 Pautkan resit sedia ada"); lk.type = "button"; lk.onclick = () => openLinkPicker(b, row); x.append(lk); }
@@ -1801,9 +1848,18 @@ function billRow(it) {
   if (!done && !busy) { const r = el("button", null, "Borang"); r.type = "button"; r.title = "Isi borang penuh (cukai, nota, dll.)"; r.onclick = () => payWithReceipt(b); x.append(r); }
   const e = el("button", null, "Ubah"); e.type = "button"; e.onclick = () => openBillForm(b); x.append(e);
   if (b.hari) { const c = el("a", null, "📅"); c.href = billCalendarLink(b); c.target = "_blank"; c.rel = "noopener"; c.title = "Peringatan berulang di Google Calendar"; x.append(c); }
-  m.append(x);
   const amt = done ? it.paid.jumlah : b.jumlah;
-  row.append(tick, m, el("div", "ba", amt != null && !Number.isNaN(Number(amt)) ? "RM " + rm(amt) : "—"));
+  const ba = el("div", "ba");
+  ba.append(el("span", null, amt != null && !Number.isNaN(Number(amt)) ? "RM " + rm(amt) : "—"));
+  const ind = el("span", "ind", nFiles ? `📎${nFiles > 1 ? nFiles : ""}` : ""); ind.title = nFiles ? `${nFiles} resit` : ""; ba.append(ind);
+  const chev = el("span", "chev", "›");
+  const head = el("div", "bh"); head.append(m, ba, chev);
+  head.setAttribute("role", "button"); head.tabIndex = 0; head.setAttribute("aria-expanded", row.classList.contains("open"));
+  const toggle = () => { const o = !row.classList.contains("open"); row.classList.toggle("open", o); head.setAttribute("aria-expanded", o); if (o) openBills.add(okey); else openBills.delete(okey); };
+  head.onclick = e => { if (e.target.closest("a,button")) return; toggle(); };
+  head.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+  const body = el("div", "bwrap"); body.append(head, x);
+  row.append(tick, body);
   return row;
 }
 /* ---------- Pautkan rekod sedia ada kepada bayaran (elak resit berganda) ---------- */

@@ -98,6 +98,11 @@
   .bill .bx{display:flex;gap:10px;margin-top:2px}
   .bill .bx button.up{font-weight:600;text-decoration:none;border:1px solid var(--brand);border-radius:6px;padding:2px 8px}
   .bill .bx{flex-wrap:wrap;align-items:center}
+  .billrec{background:var(--bg);border-radius:10px;padding:10px;margin-top:12px}
+  .billrec .bx{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}
+  .billrec .bx a{font-size:13px;color:var(--brand)}
+  .billrec .rmfile{font:inherit;font-size:13px;color:var(--bad);background:none;border:0;cursor:pointer;padding:0 4px}
+  .billrec .btn{margin-top:6px}
   .fileitem{display:inline-flex;align-items:center;gap:2px}
   .bill .bx button.rmfile{color:var(--bad);text-decoration:none;font-size:12px;padding:0 4px;border-radius:4px}
   .bill .bx button.rmfile:hover{background:#fef2f2}
@@ -304,6 +309,7 @@
           <div><label for="b-type">Jenis rekod</label><select id="b-type"></select></div>
         </div>
         <div><label for="b-plat">No. plat (jika kenderaan)</label><input id="b-plat" maxlength="12" list="platList" autocapitalize="characters"></div>
+        <div id="billReceipts" class="billrec"></div>
         <button class="btn" type="button" id="billSave">Simpan bayaran</button>
         <button class="btn ghost" type="button" id="billCancel">Batal</button>
         <button class="btn ghost hidden" type="button" id="billDelete" style="color:var(--bad);border-color:var(--bad)">Padam bayaran ini</button>
@@ -1464,6 +1470,10 @@ function payers() {
 }
 function renderPay() {
   if (!payMonth) payMonth = defaultPayMonth();
+  if (!$("#billForm").classList.contains("hidden")) {
+    if (editingBill) editingBill = bills.find(x => x.id === editingBill.id) || editingBill;
+    renderBillReceipts();
+  }
   if (!$("#stmtBox").classList.contains("hidden")) { $("#stmtMonth").textContent = monthLabel(payMonth); $("#stmtText").textContent = statementText(payMonth); }
   $("#mLabel").textContent = monthLabel(payMonth);
   const sum = monthSummary(bills, payMonth, paid, records, budgetFor(payMonth));
@@ -1544,11 +1554,16 @@ function similarRecords(b, key) {
       const nm = (b.nama || "").toLowerCase().split(/[\s.]+/).filter(w => w.length > 2);
       const sameName = nm.some(w => [r.tajuk, r.nota].filter(Boolean).join(" ").toLowerCase().includes(w));
       const samePlat = !!(b.plat && r.plat === b.plat);
-      if (!(sameType || sameGroup || sameName || samePlat)) return {r, score: 0};
+      const sameAmt = b.jumlah != null && r.jumlah != null && Math.abs(Number(r.jumlah) - Number(b.jumlah)) <= 1;
+      // kumpulan sama sahaja tidak cukup — mesti jenis/nama/plat sama, atau kumpulan + jumlah sama
+      if (!(sameType || sameName || samePlat || (sameGroup && sameAmt))) return {r, score: 0};
+      // jumlah tetap berbeza dan tiada nama/plat sama -> bukan resit yang sama
+      const diffAmt = b.jumlah != null && r.jumlah != null && !sameAmt;
+      if (diffAmt && !sameName && !samePlat) return {r, score: 0};
       let score = sameType ? 3 : sameGroup ? 1 : 0;
       if (sameName) score += 2;
       if (samePlat) score += 2;
-      if (b.jumlah != null && r.jumlah != null && Math.abs(Number(r.jumlah) - Number(b.jumlah)) <= 1) score += 3;
+      if (sameAmt) score += 3;
       return {r, score};
     })
     .filter(x => x.score > 0)
@@ -1770,7 +1785,38 @@ function openBillForm(b = null) {
   const g = b ? {kumpulan: b.kumpulan, jenis: b.jenis} : {kumpulan: "Lain-lain", jenis: "Lain-lain"};
   fillTypeSelects($("#b-group"), $("#b-type"), g.kumpulan, g.jenis);
   onBillKekChange(b);
+  renderBillReceipts();
   $("#billForm").scrollIntoView({behavior: "smooth", block: "start"});
+}
+function renderBillReceipts() {
+  const box = $("#billReceipts"); if (!box) return;
+  box.innerHTML = "";
+  const b = editingBill;
+  if (!b) { box.append(el("p", "hint", "📎 Simpan bayaran ini dahulu, kemudian tekan Ubah semula untuk upload resit.")); return; }
+  const key = payMonth, st = payStatus(b, key, paid, records), rec = linkedRecord(b, key);
+  const inMonth = billsForMonth([b], key).length > 0;
+  box.append(el("b", null, `Resit untuk ${monthLabel(key)}`));
+  const status = el("div", "hint");
+  if (!inMonth) status.textContent = `Bayaran ini tiada dalam ${monthLabel(key)} (ikut kekerapan). Tukar bulan dengan ‹ › di atas.`;
+  else if (st.status === "paid") status.append(pill(`✅ Dibayar ${dmy(st.paid.tarikh)}`, "okp"));
+  else status.append(pill("⬜ Belum dibayar", "soon"), " Upload resit akan tandakan bayaran ini ✅.");
+  box.append(status);
+  if (!inMonth) return;
+  const busy = uploadingBills.has(b.id + "|" + key);
+  const list = el("div", "bx");
+  (rec?.files || []).forEach((f, i, arr) => {
+    const wrap = el("span", "fileitem");
+    const a = el("a", null, arr.length > 1 ? `Resit ${i + 1}` : "Lihat resit"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; a.title = f.name || "";
+    const x = el("button", "rmfile", "✕"); x.type = "button"; x.title = "Buang resit ini"; x.onclick = () => removeAttachment(b, rec, f, a.textContent);
+    wrap.append(a, " ", x); list.append(wrap);
+  });
+  if (!(rec?.files || []).length) list.append(el("span", "hint", "Tiada resit lagi."));
+  box.append(list);
+  if (busy) box.append(el("div", "hint", "⏳ Memuat naik resit…"));
+  else {
+    const up = el("button", "btn ghost", (rec?.files || []).length ? "📎 Tambah resit" : "📎 Upload resit");
+    up.type = "button"; up.onclick = () => pickReceipt(b); box.append(up);
+  }
 }
 function onBillKekChange(b = editingBill) {
   const k = $("#b-kek").value, sel = $("#b-bulan"); sel.innerHTML = "";

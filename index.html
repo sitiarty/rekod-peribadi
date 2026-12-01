@@ -98,6 +98,9 @@
   .bill .bx{display:flex;gap:10px;margin-top:2px}
   .bill .bx button.up{font-weight:600;text-decoration:none;border:1px solid var(--brand);border-radius:6px;padding:2px 8px}
   .bill .bx{flex-wrap:wrap;align-items:center}
+  .fileitem{display:inline-flex;align-items:center;gap:2px}
+  .bill .bx button.rmfile{color:var(--bad);text-decoration:none;font-size:12px;padding:0 4px;border-radius:4px}
+  .bill .bx button.rmfile:hover{background:#fef2f2}
   .bill .bx button,.bill .bx a{font:inherit;font-size:12px;background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;cursor:pointer}
   .improw{display:grid;grid-template-columns:22px 1fr 78px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
   .improw input[type=checkbox]{width:18px;height:18px}
@@ -119,8 +122,10 @@
   .sharegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
   .sharebtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
   .sharebtn span{font-size:11px;color:var(--muted)}
-  .sharegrid:last-of-type .sharebtn{border-style:dashed}
   .sharebtn.needs{border-color:var(--warn);background:#fffaf3}
+  .sharegrid.one{grid-template-columns:1fr}
+  .sharebtn.newrec{border:2px solid var(--brand);background:#eff6ff}
+  .sharebtn.newrec b{color:var(--brand)}
   .sharehd{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 0}
   #stmtText{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:10px;max-height:340px;overflow:auto;margin:6px 0}
   #printArea{display:none}
@@ -448,6 +453,10 @@ const GROUPS = [
     {name:"Lesen memandu", fields:["tamat"], title:"JPJ", tamat:"Lesen tamat"},
     {name:"Pasport", fields:["tamat"], title:"Imigresen", tamat:"Pasport tamat"},
     {name:"Dokumen lain", fields:["tamat"], title:"Tajuk dokumen", tamat:"Tarikh tamat (jika ada)"}]},
+  {name:"Percutian", icon:"✈️", types:[
+    {name:"Hotel / penginapan", fields:["tamat"], title:"Hotel / homestay", tamat:"Tarikh check-in", hint:"Tiada pelepasan cukai. Isi tarikh check-in untuk peringatan."},
+    {name:"Tiket perjalanan", fields:["tamat"], title:"Syarikat penerbangan / bas / kereta api", tamat:"Tarikh perjalanan"},
+    {name:"Aktiviti / makan", title:"Tempat"}]},
   {name:"Lain-lain", icon:"📁", types:[
     {name:"Lain-lain", fields:["tamat"], title:"Tajuk", tamat:"Tarikh tamat (jika ada)"}]}
 ];
@@ -557,7 +566,8 @@ function expiries(recs, today = localISO()) {
   return [...latest.values()].map(r => {
     const d = daysBetween(today, r.tamat);
     return {r, days: d, status: d < 0 ? "exp" : d <= CONFIG.remindDays ? "soon" : "ok"};
-  }).sort((a, b) => a.r.tamat.localeCompare(b.r.tamat));
+  }).filter(x => !(x.r.kumpulan === "Percutian" && x.days < 0)) // percutian yang dah lepas tak perlu diingatkan
+    .sort((a, b) => a.r.tamat.localeCompare(b.r.tamat));
 }
 /* ---------- Bayaran bulanan (fungsi tulen) ---------- */
 const BULAN = ["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"];
@@ -618,6 +628,8 @@ function payAlertCount(list, paidMap, recs, today = localISO()) {
 function guessType(name) {
   const n = name.toLowerCase();
   const rules = [
+    [/hotel|resort|homestay|airbnb|agoda|booking\.com|traveloka|trivago|\binn\b|chalet|villa|apartment|de home/, "Percutian", "Hotel / penginapan"],
+    [/airasia|mas\b|malaysia airlines|batik|firefly|flight|tiket|ktm|ets|bas\b|easybook|redbus/, "Percutian", "Tiket perjalanan"],
     [/roadtax|road tax|cukai jalan/, "Kereta", "Roadtax"],
     [/insurans kereta|takaful kereta/, "Kereta", "Insurans kereta"],
     [/motor|skuter|scooter|kereta|crv|cr-v|myvi|axia|bezza|saga|persona|honda|toyota|proton|perodua/, "Kereta", "Ansuran kereta / motor"],
@@ -1079,7 +1091,7 @@ function recordDetails(r) {
   if (r.plat) bits.push(r.plat + (r.odo != null ? ` · ${r.odo.toLocaleString("en-MY")} km` : ""));
   if (r.ubat) bits.push(r.ubat);
   if (r.mcMula) bits.push(`MC ${mcDays(r)} hari (${dmy(r.mcMula)}–${dmy(r.mcTamat)})`);
-  if (r.tamat) bits.push("tamat " + dmy(r.tamat));
+  if (r.tamat) bits.push((findType(r.kumpulan, r.jenis)?.tamat || "Tamat") + " " + dmy(r.tamat));
   if (r.servis) bits.push("Kerja: " + serviceNames(r.servis).join(", "));
   if (r.nextOdo != null || r.nextTarikh) bits.push("Seterusnya " + [r.nextOdo != null ? r.nextOdo.toLocaleString("en-MY") + " km" : "", r.nextTarikh ? dmy(r.nextTarikh) : ""].filter(Boolean).join(" / "));
   if (r.nota) bits.push(r.nota);
@@ -1128,8 +1140,8 @@ function renderRemind() {
   for (const {r, days, status} of ex) {
     const d = el("div", "item"), main = el("div", "main");
     main.append(el("div", "t", `${r.jenis}${r.plat ? " · " + r.plat : r.tajuk ? " · " + r.tajuk : ""}`));
-    main.append(el("div", "s", "Tamat " + dmy(r.tamat)));
-    const label = status === "exp" ? `Tamat ${-days} hari lalu` : days === 0 ? "Tamat hari ini" : `${days} hari lagi`;
+    main.append(el("div", "s", (findType(r.kumpulan, r.jenis)?.tamat || "Tamat") + " " + dmy(r.tamat)));
+    const label = status === "exp" ? `${-days} hari lalu` : days === 0 ? "Hari ini" : `${days} hari lagi`;
     d.append(main, pill(label, status === "exp" ? "exp" : status === "soon" ? "soon" : "okp"));
     box.append(d);
   }
@@ -1504,7 +1516,13 @@ function billRow(it) {
   if (!busy) { const u = el("button", "up", nFiles ? "📎 Tambah resit" : "📎 Upload resit"); u.type = "button"; u.onclick = () => pickReceipt(b); x.append(u); }
   if (!busy && !rec && similarRecords(b, payMonth).length) { const lk = el("button", null, "🔗 Pautkan resit sedia ada"); lk.type = "button"; lk.onclick = () => openLinkPicker(b, row); x.append(lk); }
   if (nFiles) {
-    rec.files.forEach((f, i) => { const a = el("a", null, nFiles > 1 ? `Resit ${i + 1}` : "Lihat resit"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; x.append(a); });
+    rec.files.forEach((f, i) => {
+      const wrap = el("span", "fileitem");
+      const a = el("a", null, nFiles > 1 ? `Resit ${i + 1}` : "Lihat resit"); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; a.title = f.name || "";
+      const rmBtn = el("button", "rmfile", "✕"); rmBtn.type = "button"; rmBtn.title = "Buang resit ini"; rmBtn.setAttribute("aria-label", `Buang ${a.textContent}`);
+      rmBtn.onclick = () => removeAttachment(b, rec, f, a.textContent);
+      wrap.append(a, rmBtn); x.append(wrap);
+    });
   }
   if (!done && !busy) { const r = el("button", null, "Borang"); r.type = "button"; r.title = "Isi borang penuh (cukai, nota, dll.)"; r.onclick = () => payWithReceipt(b); x.append(r); }
   const e = el("button", null, "Ubah"); e.type = "button"; e.onclick = () => openBillForm(b); x.append(e);
@@ -1560,6 +1578,19 @@ function openLinkPicker(b, rowEl) {
   });
   const c = el("button", "link", "Tutup"); c.type = "button"; c.onclick = () => box.remove(); box.append(c);
   rowEl.after(box);
+}
+
+/* Buang satu resit yang salah daripada bayaran (fail dibuang ke Sampah Drive; tanda ✅ kekal). */
+async function removeAttachment(b, rec, f, label) {
+  if (!confirm(`Buang ${label} daripada "${b.nama}"?\n\nFail: ${f.name || "(tiada nama)"}\n\nFail akan dibuang ke Sampah Google Drive (boleh dipulihkan dalam 30 hari). Tanda ✅ bayaran ini kekal.`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  optimistic(d => {
+    d.records = d.records.map(r => r.id === rec.id ? {...r, files: (r.files || []).filter(x => x.id !== f.id)} : r);
+    return d;
+  }).then(async () => {
+    if (records.find(r => r.id === rec.id)?.files?.some(x => x.id === f.id)) return; // simpan gagal: jangan buang fail
+    try { await trashFiles([f.id]); } catch (_) {}
+  });
 }
 
 /* ---------- Upload resit terus pada bayaran ---------- */
@@ -2053,7 +2084,10 @@ function renderSharePanel() {
     .sort((a, c) => (a.n > 0) - (c.n > 0) || a.b.nama.localeCompare(c.b.nama));
   const mkGrid = () => el("div", "sharegrid");
   const addBtn = (grid, label, sub, fn, cls = "") => { const b = el("button", "sharebtn " + cls); b.type = "button"; b.append(el("b", null, label)); if (sub) b.append(el("span", null, sub)); b.onclick = fn; grid.append(b); };
-  p.append(el("p", "hint", `Resit ini untuk bayaran ${monthLabel(payMonth)} yang mana?`));
+  const g0 = mkGrid(); g0.classList.add("one");
+  addBtn(g0, "🧾 Rekod baru", "simpan ke tab Senarai sahaja (cth. hotel, pembelian, rawatan)", () => useShared(null), "newrec");
+  p.append(g0);
+  if (unpaid.length || done.length) p.append(el("p", "hint", `Atau, jika resit ini untuk bayaran tetap ${monthLabel(payMonth)}, pilih di bawah:`));
   if (unpaid.length) {
     p.append(el("div", "sharehd", "Belum dibayar"));
     const g1 = mkGrid();
@@ -2066,9 +2100,7 @@ function renderSharePanel() {
     for (const i of done) addBtn(g2, "✅ " + i.b.nama, [i.b.pembayar, i.n ? `${i.n} resit` : "tiada resit"].filter(Boolean).join(" · "), () => useSharedPaid(i.b), i.n ? "" : "needs");
     p.append(g2);
   }
-  const g3 = mkGrid();
-  addBtn(g3, "Rekod lain", "bukan bayaran bulanan", () => useShared(null));
-  p.append(g3);
+
   const cancel = el("button", "link", "Buang resit ini"); cancel.type = "button"; cancel.onclick = () => { if (confirm("Buang resit yang dikongsi?")) clearShared(); };
   p.append(cancel);
   switchTab("pay");

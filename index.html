@@ -119,7 +119,9 @@
   .sharegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
   .sharebtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
   .sharebtn span{font-size:11px;color:var(--muted)}
-  .sharebtn:last-child{border-style:dashed}
+  .sharegrid:last-of-type .sharebtn{border-style:dashed}
+  .sharebtn.needs{border-color:var(--warn);background:#fffaf3}
+  .sharehd{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 0}
   #stmtText{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:10px;max-height:340px;overflow:auto;margin:6px 0}
   #printArea{display:none}
   @media print{
@@ -1584,7 +1586,11 @@ async function pickReceipt(b) {
 async function onReceiptPicked() {
   const files = [...$("#billFile").files], t = pickTarget; pickTarget = null;
   if (!files.length || !t) return;
-  const {bill: b, month: key} = t, tag = b.id + "|" + key;
+  return attachReceipt(t.bill, t.month, files);
+}
+/* Muat naik resit dan pautkan kepada bayaran (bulan `key`). Bayaran ditanda ✅ jika belum. */
+async function attachReceipt(b, key, files) {
+  const tag = b.id + "|" + key;
   const p0 = paid?.[key]?.[b.id];
   let jumlah = p0 ? p0.jumlah : b.jumlah;
   if (jumlah == null) {
@@ -2037,16 +2043,37 @@ function renderSharePanel() {
   if (!payMonth) payMonth = defaultPayMonth();
   const list = billsForMonth(bills, payMonth).map(b => ({b, ...payStatus(b, payMonth, paid, records)}));
   const unpaid = list.filter(i => i.status !== "paid");
-  p.append(el("p", "hint", unpaid.length ? `Resit ini untuk bayaran ${monthLabel(payMonth)} yang mana?` : "Semua bayaran bulan ini dah ditanda. Simpan sebagai rekod biasa:"));
-  const grid = el("div", "sharegrid");
-  const addBtn = (label, sub, fn) => { const b = el("button", "sharebtn"); b.type = "button"; b.append(el("b", null, label)); if (sub) b.append(el("span", null, sub)); b.onclick = fn; grid.append(b); };
-  for (const i of unpaid) addBtn(i.b.nama, [i.b.pembayar, i.b.jumlah != null ? "RM " + rm(i.b.jumlah) : ""].filter(Boolean).join(" · "), () => useShared(i.b));
-  addBtn("Rekod lain", "bukan bayaran bulanan", () => useShared(null));
-  p.append(grid);
+  const done = list.filter(i => i.status === "paid")
+    .map(i => ({...i, n: linkedRecord(i.b, payMonth)?.files?.length || 0}))
+    .sort((a, c) => (a.n > 0) - (c.n > 0) || a.b.nama.localeCompare(c.b.nama));
+  const mkGrid = () => el("div", "sharegrid");
+  const addBtn = (grid, label, sub, fn, cls = "") => { const b = el("button", "sharebtn " + cls); b.type = "button"; b.append(el("b", null, label)); if (sub) b.append(el("span", null, sub)); b.onclick = fn; grid.append(b); };
+  p.append(el("p", "hint", `Resit ini untuk bayaran ${monthLabel(payMonth)} yang mana?`));
+  if (unpaid.length) {
+    p.append(el("div", "sharehd", "Belum dibayar"));
+    const g1 = mkGrid();
+    for (const i of unpaid) addBtn(g1, i.b.nama, [i.b.pembayar, i.b.jumlah != null ? "RM " + rm(i.b.jumlah) : ""].filter(Boolean).join(" · "), () => useShared(i.b));
+    p.append(g1);
+  }
+  if (done.length) {
+    p.append(el("div", "sharehd", "Dah ditanda ✅ (lampirkan resit sebagai bukti)"));
+    const g2 = mkGrid();
+    for (const i of done) addBtn(g2, "✅ " + i.b.nama, [i.b.pembayar, i.n ? `${i.n} resit` : "tiada resit"].filter(Boolean).join(" · "), () => useSharedPaid(i.b), i.n ? "" : "needs");
+    p.append(g2);
+  }
+  const g3 = mkGrid();
+  addBtn(g3, "Rekod lain", "bukan bayaran bulanan", () => useShared(null));
+  p.append(g3);
   const cancel = el("button", "link", "Buang resit ini"); cancel.type = "button"; cancel.onclick = () => { if (confirm("Buang resit yang dikongsi?")) clearShared(); };
   p.append(cancel);
-  switchTab(unpaid.length ? "pay" : "add");
+  switchTab("pay");
   window.scrollTo(0, 0);
+}
+async function useSharedPaid(bill) {
+  const files = sharedFiles.slice(), key = payMonth;
+  await clearShared();
+  switchTab("pay");
+  attachReceipt(bill, key, files);
 }
 async function useShared(bill) {
   const files = sharedFiles.slice();

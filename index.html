@@ -1520,12 +1520,17 @@ function similarRecords(b, key) {
   return records
     .filter(r => !r.bayaranId && Math.abs(daysBetween(r.tarikh, ref)) <= 120)
     .map(r => {
-      let score = 0;
-      if (r.jenis === b.jenis) score += 3; else if (r.kumpulan === b.kumpulan) score += 1;
+      // mesti ada persamaan sebenar (jenis / kumpulan / nama / plat); jumlah sama sahaja TIDAK cukup
+      const sameType = r.jenis === b.jenis && b.jenis !== "Lain-lain";
+      const sameGroup = r.kumpulan === b.kumpulan && b.kumpulan !== "Lain-lain";
+      const nm = (b.nama || "").toLowerCase().split(/[\s.]+/).filter(w => w.length > 2);
+      const sameName = nm.some(w => [r.tajuk, r.nota].filter(Boolean).join(" ").toLowerCase().includes(w));
+      const samePlat = !!(b.plat && r.plat === b.plat);
+      if (!(sameType || sameGroup || sameName || samePlat)) return {r, score: 0};
+      let score = sameType ? 3 : sameGroup ? 1 : 0;
+      if (sameName) score += 2;
+      if (samePlat) score += 2;
       if (b.jumlah != null && r.jumlah != null && Math.abs(Number(r.jumlah) - Number(b.jumlah)) <= 1) score += 3;
-      if (b.plat && r.plat === b.plat) score += 2;
-      const nm = (b.nama || "").toLowerCase().split(/\s+/).filter(w => w.length > 2);
-      if (nm.some(w => (r.tajuk || "").toLowerCase().includes(w))) score += 1;
       return {r, score};
     })
     .filter(x => x.score > 0)
@@ -1572,7 +1577,7 @@ async function pickReceipt(b) {
     return;
   }
   if (!linkedRecord(b, payMonth)) {
-    const sim = similarRecords(b, payMonth).filter(x => x.score >= 5);
+    const sim = similarRecords(b, payMonth).filter(x => x.score >= 5 && x.r.jenis === b.jenis);
     if (sim.length) {
       const r = sim[0].r;
       if (confirm(`Resit untuk "${b.nama}" mungkin dah ada:\n\n${r.tajuk || r.jenis} · RM ${rm(r.jumlah)} · ${dmy(r.tarikh)} (${(r.files || []).length} fail)\n\nOK = pautkan rekod itu (tiada resit berganda)\nCancel = upload resit baru`)) {

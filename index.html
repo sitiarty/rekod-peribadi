@@ -58,6 +58,35 @@
   .trend .bar{fill:#9dc8f7} .trend .bar.sel{fill:#257de0} .trend .barg{cursor:pointer;outline:none} .trend .barg.hl .bar,.trend .barg:focus .bar{fill:#1b64be}
   .trend .vlab{font-size:10px;font-weight:700;fill:var(--ink)}
   .trend .budline{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3} .trend .budlab{font-size:10px;fill:var(--muted)}
+  .cardhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+  .cardhd h2{margin:0}
+  .incrow{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+  .incrow .bm{flex:1;min-width:0} .incrow .bn{font-weight:600} .incrow .bs{font-size:12px;color:var(--muted)}
+  .incrow .ba{font-weight:700;white-space:nowrap;color:var(--ok)}
+  .incrow .bx{display:flex;gap:10px;margin-top:2px} .incrow .bx a{font-size:12px;color:var(--brand)}
+  .incrow .rmfile{font:inherit;font-size:12px;color:var(--bad);background:none;border:0;padding:0;cursor:pointer}
+  .inctot{font-size:13px;font-weight:600;text-align:right;margin-top:6px}
+  .bhead{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .bhead .dl{display:block;font-size:12px;color:var(--muted)} .bhead b{font-size:18px} .bhead b.pos{color:var(--ok)} .bhead b.neg{color:var(--bad)}
+  .brow{padding:6px 0}
+  .btop{display:flex;justify-content:space-between;font-size:13px;font-weight:600} .btop .neg{color:var(--bad)}
+  .bbar{height:8px;border-radius:4px;background:#eceef1;margin:5px 0 3px;overflow:hidden}
+  .bbar i{display:block;height:100%;border-radius:4px;background:#257de0}
+  .bbar i.near{background:#f2a600} .bbar i.over{background:var(--bad)}
+  .bnote{font-size:12px;color:var(--muted)} .bnote.over{color:var(--bad);font-weight:600} .bnote.near{color:var(--warn)}
+  .bcrow{display:grid;grid-template-columns:1fr 110px 28px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+  .bcrow select{grid-column:1 / -1}
+  .bcrow .rmfile{font:inherit;color:var(--bad);background:none;border:0;cursor:pointer}
+  .seg{display:flex;gap:4px;background:#e9ecf1;border-radius:12px;padding:4px;margin-bottom:12px}
+  .seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 2px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  td.negt{color:var(--bad)}
+  #rCats td .sw,#rCats .sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
+  table.stmt td.c,table.stmt th{text-align:center}
+  table.stmt td.c a{text-decoration:none}
+  table.stmt .up{font:inherit;font-size:14px;background:none;border:1px dashed var(--line);border-radius:6px;padding:1px 8px;cursor:pointer}
+  table.stmt .rmfile{font:inherit;font-size:11px;color:var(--bad);background:none;border:0;cursor:pointer;padding:0 2px}
+  table.stmt th .link{font-size:12px}
   .dtable summary{font-size:12px;color:var(--brand);cursor:pointer;margin-top:8px}
   .msg{padding:10px;border-radius:8px;margin-top:10px;font-size:14px;display:none}
   .msg.ok{display:block;background:#ecfdf3;color:var(--ok)}.msg.bad{display:block;background:#fef2f2;color:var(--bad)}.msg.info{display:block;background:#eff6ff;color:var(--brand)}
@@ -215,7 +244,7 @@
       <button data-tab="pay"><span class="ic">💳</span><span class="lb">Bayaran</span><span class="badge hidden"></span></button>
       <button data-tab="list"><span class="ic">📄</span><span class="lb">Senarai</span></button>
       <button data-tab="remind"><span class="ic">🔔</span><span class="lb">Peringatan</span><span class="badge hidden"></span></button>
-      <button data-tab="tax"><span class="ic">🧾</span><span class="lb">Cukai</span></button>
+      <button data-tab="tax"><span class="ic">☰</span><span class="lb">Lagi</span></button>
     </nav>
 
     <!-- UTAMA (DASHBOARD) -->
@@ -227,6 +256,36 @@
           <button type="button" id="dNext" aria-label="Bulan seterusnya">›</button>
         </div>
         <div id="dTiles" class="dtiles"></div>
+      </div>
+      <div class="card">
+        <div class="cardhd"><h2>Pendapatan</h2><span class="hint" id="dIncLabel"></span></div>
+        <div id="dIncome"></div>
+        <div class="acts">
+          <button type="button" id="incAdd">+ Tambah pendapatan</button>
+          <button type="button" id="incCopy">↻ Salin gaji bulan lepas</button>
+        </div>
+        <div id="incForm" class="svc hidden">
+          <div class="row">
+            <div><label for="i-jenis">Jenis</label><select id="i-jenis"></select></div>
+            <div><label for="i-pembayar">Penerima</label><select id="i-pembayar"></select></div>
+          </div>
+          <div class="row">
+            <div><label for="i-jumlah">Jumlah (RM)</label><input id="i-jumlah" type="number" inputmode="decimal" step="0.01" min="0"></div>
+            <div><label for="i-tarikh">Tarikh terima</label><input id="i-tarikh" type="date"></div>
+          </div>
+          <label for="i-bulan">Untuk perbelanjaan bulan</label><select id="i-bulan"></select>
+          <div class="hint">Cth. gaji yang masuk 25 Nov digunakan untuk perbelanjaan Disember.</div>
+          <label for="i-nota">Nota (pilihan)</label><input id="i-nota" maxlength="100" placeholder="cth. bonus tahunan, kerja part-time">
+          <label for="i-file">Slip gaji / bukti (pilihan)</label><input id="i-file" type="file" accept="image/*,application/pdf" multiple>
+          <button class="btn" type="button" id="incSave">Simpan pendapatan</button>
+          <button class="btn ghost" type="button" id="incCancel">Batal</button>
+          <div id="incMsg" class="msg"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cardhd"><h2>Bajet ikut kategori</h2><button type="button" class="budbtn" id="bcEdit">⚙️ Urus bajet</button></div>
+        <div id="dBudget"></div>
+        <div id="bcEditor" class="budedit hidden"></div>
       </div>
       <div class="card">
         <h2>Pecahan perbelanjaan</h2>
@@ -411,7 +470,15 @@
     </section>
 
     <!-- CUKAI -->
-    <section id="tab-tax" class="card hidden">
+    <section id="tab-tax" class="hidden">
+      <div class="seg" role="tablist" aria-label="Lagi">
+        <button type="button" data-sub="tax" class="on">🧾 Cukai</button>
+        <button type="button" data-sub="loans">🏦 Pinjaman</button>
+        <button type="button" data-sub="report">📊 Laporan</button>
+        <button type="button" data-sub="docs">📁 Penyata</button>
+      </div>
+
+      <div id="sub-tax" class="card">
       <h2>Ringkasan pelepasan cukai <span class="hint" id="taxYear"></span></h2>
       <div id="taxWarn"></div>
       <table>
@@ -420,6 +487,79 @@
       </table>
       <p class="hint">Hanya rekod yang ditanda "Tuntut pelepasan cukai" dikira. Had ikut senarai LHDN; semak semula di hasil.gov.my sebelum e-Filing.
         Perubatan serius, vaksin, gigi dan saringan kesihatan berkongsi had gabungan RM10,000. Derma: had 10% pendapatan agregat.</p>
+      </div>
+
+      <div id="sub-loans" class="hidden">
+        <div class="card">
+          <div class="cardhd"><h2>Pinjaman</h2><button type="button" class="budbtn" id="loanAdd">+ Tambah pinjaman</button></div>
+          <div id="loanForm" class="svc hidden">
+            <h3 id="loanFormTitle" style="margin-top:0">Pinjaman baru</h3>
+            <div class="row">
+              <div><label for="l-nama">Nama</label><input id="l-nama" maxlength="50" placeholder="cth. Pinjaman rumah"></div>
+              <div><label for="l-bank">Bank / pembiaya</label><input id="l-bank" maxlength="40" placeholder="cth. Maybank"></div>
+            </div>
+            <div class="row">
+              <div><label for="l-asal">Jumlah pinjaman asal (RM)</label><input id="l-asal" type="number" inputmode="decimal" min="0" step="0.01"></div>
+              <div><label for="l-baki">Baki terkini (RM)</label><input id="l-baki" type="number" inputmode="decimal" min="0" step="0.01"></div>
+            </div>
+            <div class="row">
+              <div><label for="l-bakiTarikh">Tarikh baki (ikut penyata)</label><input id="l-bakiTarikh" type="date"></div>
+              <div><label for="l-kadar">Kadar faedah % setahun (pilihan)</label><input id="l-kadar" type="number" inputmode="decimal" min="0" step="0.01" placeholder="cth. 4.2"></div>
+            </div>
+            <label for="l-bill">Bayaran bulanan berkaitan</label><select id="l-bill"></select>
+            <div class="hint">Pautkan kepada ansuran dalam tab Bayaran supaya bayaran setiap bulan dikira.</div>
+            <button class="btn" type="button" id="loanSave">Simpan pinjaman</button>
+            <button class="btn ghost" type="button" id="loanCancel">Batal</button>
+            <button class="btn ghost hidden" type="button" id="loanDelete" style="color:var(--bad);border-color:var(--bad)">Padam pinjaman ini</button>
+            <div id="loanMsg" class="msg"></div>
+          </div>
+          <div id="loanList"></div>
+        </div>
+        <div class="card">
+          <div class="cardhd"><h2>Simpanan & sasaran</h2><button type="button" class="budbtn" id="goalAdd">+ Tambah sasaran</button></div>
+          <div id="goalForm" class="svc hidden">
+            <h3 id="goalFormTitle" style="margin-top:0">Sasaran baru</h3>
+            <div class="row">
+              <div><label for="g-nama">Nama sasaran</label><input id="g-nama" maxlength="50" placeholder="cth. Dana kecemasan"></div>
+              <div><label for="g-sasaran">Sasaran (RM)</label><input id="g-sasaran" type="number" inputmode="decimal" min="0" step="0.01"></div>
+            </div>
+            <div class="row">
+              <div><label for="g-mula">Simpanan sedia ada (RM)</label><input id="g-mula" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
+              <div><label for="g-tarikh">Tarikh sasaran (pilihan)</label><input id="g-tarikh" type="date"></div>
+            </div>
+            <label for="g-bill">Simpanan bulanan berkaitan (pilihan)</label><select id="g-bill"></select>
+            <div class="hint">Cth. pautkan "Tabung Haji Syg" atau "Asb khalish": setiap bayaran yang ditanda ✅ akan ditambah ke sasaran ini.</div>
+            <button class="btn" type="button" id="goalSave">Simpan sasaran</button>
+            <button class="btn ghost" type="button" id="goalCancel">Batal</button>
+            <button class="btn ghost hidden" type="button" id="goalDelete" style="color:var(--bad);border-color:var(--bad)">Padam sasaran ini</button>
+            <div id="goalMsg" class="msg"></div>
+          </div>
+          <div id="goalList"></div>
+        </div>
+      </div>
+
+      <div id="sub-report" class="card hidden">
+        <div class="cardhd"><h2>Laporan tahunan <span id="rYear"></span></h2></div>
+        <p class="hint" style="margin-top:0">Tukar tahun di bahagian atas skrin.</p>
+        <div id="rTiles" class="dtiles"></div>
+        <h3>Setiap bulan</h3>
+        <div id="rMonths"></div>
+        <h3>Ikut kategori</h3>
+        <div id="rCats"></div>
+        <div class="row">
+          <div><button class="btn" type="button" id="rPrint">🖨️ Simpan PDF / Cetak</button></div>
+          <div><button class="btn ghost" type="button" id="rShare">📤 Kongsi ringkasan</button></div>
+        </div>
+        <p class="hint">Pendapatan bertanda * termasuk anggaran gaji daripada bajet (bulan yang gajinya belum direkod).</p>
+      </div>
+
+      <div id="sub-docs" class="card hidden">
+        <div class="cardhd"><h2>Penyata bank <span id="sYear"></span></h2><button type="button" class="budbtn" id="bankAdd">+ Akaun bank</button></div>
+        <p class="hint" style="margin-top:0">Upload penyata bulanan setiap akaun. Disimpan dalam Drive: <i>Rekod Peribadi/tahun/bulan/Penyata bank</i>.</p>
+        <div id="stmtGrid"></div>
+        <input type="file" id="stmtFile" accept="application/pdf,image/*" class="hidden">
+        <div id="stmtMsg2" class="msg"></div>
+      </div>
     </section>
   </div>
 </main>
@@ -498,6 +638,7 @@ const GROUPS = [
     {name:"Zakat", title:"Pusat zakat", hint:"Zakat ialah rebat cukai, bukan pelepasan. Isi berasingan di e-Filing."},
     {name:"Derma", title:"Badan / masjid", tax:"Derma diluluskan"},
     {name:"SSPN / PRS", title:"SSPN / penyedia PRS"},
+    {name:"Penyata bank", title:"Bank", hint:"Penyata bulanan akaun bank. Urus di ☰ Lagi → Penyata bank."},
     {name:"Simpanan (ASB / Tabung Haji)", title:"ASNB / Tabung Haji", hint:"Tiada pelepasan cukai. Rekod untuk simpanan peribadi."}]},
   {name:"Keluarga", icon:"👨‍👩‍👧", types:[
     {name:"Nafkah / sara hidup", title:"Penerima", hint:"Tiada pelepasan cukai. Rekod untuk simpanan peribadi / bukti jika perlu."},
@@ -514,6 +655,12 @@ const GROUPS = [
     {name:"Lesen memandu", fields:["tamat"], title:"JPJ", tamat:"Lesen tamat"},
     {name:"Pasport", fields:["tamat"], title:"Imigresen", tamat:"Pasport tamat"},
     {name:"Dokumen lain", fields:["tamat"], title:"Tajuk dokumen", tamat:"Tarikh tamat (jika ada)"}]},
+  {name:"Harian", icon:"🛒", types:[
+    {name:"Barang dapur / grocery", title:"Kedai / pasar raya"},
+    {name:"Makan & minum", title:"Kedai makan"},
+    {name:"Shopping", title:"Kedai"},
+    {name:"Minyak / tol / parking", title:"Stesen / lokasi"},
+    {name:"Hiburan", title:"Tempat / perkhidmatan"}]},
   {name:"Percutian", icon:"✈️", types:[
     {name:"Hotel / penginapan", fields:["tamat"], title:"Hotel / homestay", tamat:"Tarikh check-in", hint:"Tiada pelepasan cukai. Isi tarikh check-in untuk peringatan."},
     {name:"Tiket perjalanan", fields:["tamat"], title:"Syarikat penerbangan / bas / kereta api", tamat:"Tarikh perjalanan"},
@@ -595,7 +742,7 @@ const DATA_NAME = "rekod.json";
 const $ = s => document.querySelector(s);
 const rm = n => (Number(n) || 0).toLocaleString("en-MY", {minimumFractionDigits:2, maximumFractionDigits:2});
 const dmy = iso => iso ? iso.split("-").reverse().join("/") : "";
-let records = [], bills = [], paid = {}, budget = {}, budgetMonth = {};
+let records = [], bills = [], paid = {}, budget = {}, budgetMonth = {}, income = [], budgetCat = {}, loans = [], goals = [], banks = [];
 
 /* ---------- Pengiraan (fungsi tulen) ---------- */
 function localISO(d = new Date()) {
@@ -692,6 +839,11 @@ function guessType(name) {
     [/hotel|resort|homestay|airbnb|agoda|booking\.com|traveloka|trivago|\binn\b|chalet|villa|apartment|de home/, "Percutian", "Hotel / penginapan"],
     [/airasia|mas\b|malaysia airlines|batik|firefly|flight|tiket|ktm|ets|bas\b|easybook|redbus/, "Percutian", "Tiket perjalanan"],
     [/roadtax|road tax|cukai jalan/, "Kereta", "Roadtax"],
+    [/lotus|tesco|aeon|giant|mydin|econsave|jaya grocer|99 speedmart|speedmart|kk mart|grocer|dapur|pasar|groceries/, "Harian", "Barang dapur / grocery"],
+    [/petronas|shell|petron|caltex|bhp|minyak|petrol|touch ?n ?go|tng|tol|parking|smart ?tag/, "Harian", "Minyak / tol / parking"],
+    [/grabfood|foodpanda|mcd|kfc|restoran|restaurant|kedai makan|mamak|cafe|kopi|makan/, "Harian", "Makan & minum"],
+    [/shopee|lazada|zalora|uniqlo|shopping/, "Harian", "Shopping"],
+    [/netflix|spotify|astro|wayang|gsc|tgv|hiburan/, "Harian", "Hiburan"],
     [/insurans kereta|takaful kereta/, "Kereta", "Insurans kereta"],
     [/motor|skuter|scooter|kereta|crv|cr-v|myvi|axia|bezza|saga|persona|honda|toyota|proton|perodua/, "Kereta", "Ansuran kereta / motor"],
     [/rumah|housing|mortgage/, "Rumah & bil", "Ansuran rumah"],
@@ -1020,7 +1172,12 @@ async function dataFile() { return findOne(DATA_NAME, await ensureFolder(CONFIG.
 function normData(json) {
   return {records: Array.isArray(json?.records) ? json.records : [], bills: Array.isArray(json?.bills) ? json.bills : [],
           paid: json?.paid && typeof json.paid === "object" ? json.paid : {}, budget: json?.budget && typeof json.budget === "object" ? json.budget : {},
-          budgetMonth: json?.budgetMonth && typeof json.budgetMonth === "object" ? json.budgetMonth : {}};
+          budgetMonth: json?.budgetMonth && typeof json.budgetMonth === "object" ? json.budgetMonth : {},
+          income: Array.isArray(json?.income) ? json.income : [],          // pendapatan: gaji, bonus, sampingan
+          budgetCat: json?.budgetCat && typeof json.budgetCat === "object" ? json.budgetCat : {}, // bajet ikut kategori
+          loans: Array.isArray(json?.loans) ? json.loans : [],             // pinjaman
+          goals: Array.isArray(json?.goals) ? json.goals : [],             // sasaran simpanan
+          banks: Array.isArray(json?.banks) ? json.banks : []};            // akaun bank (untuk penyata)
 }
 async function readData() {
   const f = await dataFile();
@@ -1036,7 +1193,8 @@ async function writeData(data, file) {
   const m = multipartBody({name: DATA_NAME, mimeType: "application/json", parents: [await ensureFolder(CONFIG.rootFolder)]}, content);
   return driveOk(`${UPLOAD}/files?uploadType=multipart&fields=id,version`, {method: "POST", headers: {"Content-Type": m.type}, body: m.body});
 }
-function applyData(d) { records = d.records; bills = d.bills; paid = d.paid; budget = d.budget; budgetMonth = d.budgetMonth || {}; }
+function applyData(d) { records = d.records; bills = d.bills; paid = d.paid; budget = d.budget; budgetMonth = d.budgetMonth || {};
+  income = d.income || []; budgetCat = d.budgetCat || {}; loans = d.loans || []; goals = d.goals || []; banks = d.banks || []; }
 /* Bajet bagi sesuatu bulan: bajet tetap, ditimpa oleh bajet khas bulan itu (jika ada). */
 function budgetFor(key) { return {...budget, ...(budgetMonth?.[key] || {})}; }
 /* Baca terkini -> ubah -> semak versi tak berubah -> tulis. Elak data hilang jika guna 2 peranti. */
@@ -1300,7 +1458,7 @@ function renderAlerts() {
   if (parts.length) { b.className = "msg info"; b.textContent = `🔔 ${parts.join(" · ")}. Tekan untuk lihat.`; b.dataset.go = np ? "pay" : "remind"; }
   else { b.className = "msg"; b.textContent = ""; }
 }
-function renderAll() { renderList(); renderPay(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); renderDash(); }
+function renderAll() { renderList(); renderPay(); renderRemind(); renderTax(); refreshPlates(); renderAlerts(); renderDash(); renderMore(); }
 
 async function quickOdometer(c) {
   const ans = prompt(`Bacaan odometer sekarang untuk ${c.plat} (km):`, c.projOdo != null ? String(c.projOdo) : "");
@@ -1512,8 +1670,8 @@ function downloadCSV() {
 /* ---------- Susunan folder Drive: Rekod Peribadi/<tahun>/<MM Bulan>/<Kumpulan> ---------- */
 function recordMonth(r) { return (r.bayaranId && r.bulan) ? r.bulan : (r.tarikh || localISO()).slice(0, 7); }
 function folderFor(r) {
-  const key = recordMonth(r), [y, m] = key.split("-");
-  return `${CONFIG.rootFolder}/${y}/${m} ${BULAN[Number(m) - 1]}/${safeName(r.kumpulan || "Lain-lain")}`;
+  const key = r.bulanPenyata || recordMonth(r), [y, m] = key.split("-");
+  return `${CONFIG.rootFolder}/${y}/${m} ${BULAN[Number(m) - 1]}/${r.jenis === "Penyata bank" ? "Penyata bank" : safeName(r.kumpulan || "Lain-lain")}`;
 }
 /* Pindahkan fail lama ke folder bulan yang betul, kemudian buang folder lama yang kosong. */
 async function reorganizeFiles() {
@@ -1805,7 +1963,7 @@ async function attachReceipt(b, key, files) {
 /* Simpan "optimistik": skrin dikemas kini serta-merta, simpan ke Drive berjalan di belakang (ikut giliran). */
 const pendingOps = [];
 let saveChain = Promise.resolve();
-function localState() { return structuredClone({records, bills, paid, budget, budgetMonth}); }
+function localState() { return structuredClone({records, bills, paid, budget, budgetMonth, income, budgetCat, loans, goals, banks}); }
 function setSaving(state, text) {
   const s = $("#saveState"); if (!s) return;
   s.className = "savestate " + state;
@@ -1946,7 +2104,7 @@ async function saveBill() {
   if (jumlah != null && !(jumlah >= 0)) return show(msg, "bad", "Jumlah tidak sah.");
   if (hari != null && !(hari >= 1 && hari <= 31)) return show(msg, "bad", "Hari bayar mesti 1 hingga 31.");
   const k = $("#b-kek").value;
-  const b = {id: editingBill?.id || newId(), nama, jumlah, hari, pembayar: $("#b-pembayar").value.trim() || null,
+  const b = {id: editingBill?.id || newId(), mula: editingBill?.mula || payMonth, nama, jumlah, hari, pembayar: $("#b-pembayar").value.trim() || null,
              kekerapan: k, kumpulan: $("#b-group").value, jenis: $("#b-type").value,
              plat: $("#b-plat").value.trim().toUpperCase().replace(/\s+/g, "") || null, aktif: true};
   if (k === "tahunan") b.bulanTahunan = Number($("#b-bulan").value);
@@ -2047,7 +2205,7 @@ async function saveImport() {
   const items = importItems.filter(i => !i.skip);
   if (!items.length && !Object.keys(importBudgets).length) return show($("#impMsg"), "bad", "Tiada item dipilih.");
   const today = localISO(), m = Number(key.slice(5, 7));
-  const newBills = items.map(it => ({id: newId(), nama: it.nama, jumlah: it.jumlah ?? null, hari: null, pembayar: it.pembayar,
+  const newBills = items.map(it => ({id: newId(), mula: key, nama: it.nama, jumlah: it.jumlah ?? null, hari: null, pembayar: it.pembayar,
     kekerapan: it.kekerapan, kumpulan: it.kumpulan, jenis: it.jenis, plat: null, aktif: true,
     ...(it.kekerapan === "tahunan" ? {bulanTahunan: m} : {}), ...(it.kekerapan === "sekali" ? {bulanSekali: key} : {})}));
   try {
@@ -2276,36 +2434,212 @@ async function useShared(bill) {
   await clearShared();
 }
 
+/* ---------- Pendapatan ---------- */
+const INCOME_TYPES = ["Gaji", "Bonus", "Pendapatan sampingan", "Elaun", "Lain-lain"];
+/* Pendapatan dikira untuk "bulan perbelanjaan" (cth. gaji Nov membiayai perbelanjaan Dis). */
+function incomeMonth(e) { return e.bulan || defaultPayMonth(e.tarikh); }
+function monthIncome(key, withEstimate = true) {
+  const entries = income.filter(e => incomeMonth(e) === key);
+  const byPayer = {};
+  for (const e of entries) byPayer[e.pembayar || "Lain-lain"] = (byPayer[e.pembayar || "Lain-lain"] || 0) + (Number(e.jumlah) || 0);
+  const bud = budgetFor(key), estimated = [];
+  // pembayar yang ada bajet tetapi belum ada GAJI direkod bulan ini -> bajet dikira sebagai anggaran gaji
+  const hasSalary = new Set(entries.filter(e => e.jenis === "Gaji").map(e => e.pembayar || "Lain-lain"));
+  if (withEstimate) for (const [p, v] of Object.entries(bud)) if (!hasSalary.has(p) && Number(v) > 0) { byPayer[p] = (byPayer[p] || 0) + Number(v); estimated.push(p); }
+  const total = Object.values(byPayer).reduce((a, v) => a + v, 0);
+  return {entries, byPayer, estimated, total, actual: entries.reduce((a, e) => a + (Number(e.jumlah) || 0), 0)};
+}
+/* ---------- Bajet ikut kategori ----------
+   Kunci: "g:<kumpulan>" untuk satu kumpulan, atau "t:<kumpulan>||<jenis>" untuk satu jenis. */
+function catLabel(k) { return k.startsWith("t:") ? k.slice(2).split("||")[1] : k.slice(2); }
+function catIcon(k) { const g = k.slice(2).split("||")[0]; return GROUPS.find(x => x.name === g)?.icon || "📁"; }
+function catSpent(k, e) { return (k.startsWith("t:") ? e.byType.get(k.slice(2)) : e.byCat.get(k.slice(2))) || 0; }
+function budgetRows(e) {
+  return Object.entries(budgetCat).filter(([, v]) => Number(v) > 0).map(([k, lim]) => {
+    const used = catSpent(k, e), pct = used / lim * 100;
+    return {k, label: catLabel(k), icon: catIcon(k), lim: Number(lim), used, left: lim - used, pct, status: pct > 100 ? "over" : pct >= 90 ? "near" : "ok"};
+  }).sort((a, b) => b.pct - a.pct);
+}
+
+/* ---------- UI: Pendapatan & Bajet kategori (tab Utama) ---------- */
+function renderIncomeCard(e) {
+  const box = $("#dIncome"); box.innerHTML = "";
+  const key = payMonth;
+  const list = e.inc.entries.slice().sort((a, b) => (a.pembayar || "").localeCompare(b.pembayar || "") || a.tarikh.localeCompare(b.tarikh));
+  if (!list.length) box.append(el("p", "hint", `Belum ada pendapatan direkod untuk ${monthLabel(key)}.`));
+  if (e.inc.estimated.length) box.append(el("p", "hint", `* Gaji ${e.inc.estimated.join(", ")} belum direkod, jadi bajet digunakan sebagai anggaran.`));
+  for (const it of list) {
+    const row = el("div", "incrow"), m = el("div", "bm");
+    m.append(el("div", "bn", `${it.jenis}${it.pembayar ? " · " + it.pembayar : ""}`));
+    const s = el("div", "bs", `Diterima ${dmy(it.tarikh)}${it.nota ? " · " + it.nota : ""}`);
+    m.append(s);
+    const x = el("div", "bx");
+    (it.files || []).forEach((f, i) => { const a = el("a", null, (it.files.length > 1 ? `Slip ${i + 1}` : "Lihat slip")); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; x.append(a); });
+    const del = el("button", "rmfile", "✕ Padam"); del.type = "button"; del.onclick = () => deleteIncome(it); x.append(del);
+    m.append(x);
+    row.append(m, el("div", "ba", "RM " + rm(it.jumlah)));
+    box.append(row);
+  }
+  if (list.length) box.append(el("div", "inctot", `Jumlah direkod: RM ${rm(e.inc.actual)}`));
+}
+function openIncomeForm() {
+  const f = $("#incForm"); f.classList.remove("hidden");
+  const t = $("#i-jenis"); if (!t.options.length) INCOME_TYPES.forEach(x => t.add(new Option(x, x)));
+  const p = $("#i-pembayar"); p.innerHTML = ""; [...payers()].forEach(x => p.add(new Option(x, x))); p.add(new Option("Lain-lain", ""));
+  $("#i-tarikh").value = localISO(); $("#i-jumlah").value = ""; $("#i-nota").value = ""; $("#i-file").value = "";
+  fillIncomeMonths(); $("#incMsg").className = "msg";
+  f.scrollIntoView({behavior: "smooth", block: "start"});
+}
+function fillIncomeMonths() {
+  const sel = $("#i-bulan"), base = defaultPayMonth($("#i-tarikh").value || localISO()); sel.innerHTML = "";
+  for (let i = -3; i <= 3; i++) { const k = addMonthKey(base, i); sel.add(new Option(monthLabel(k), k)); }
+  sel.value = base;
+}
+async function saveIncome() {
+  const msg = $("#incMsg"), j = Math.round(parseFloat($("#i-jumlah").value) * 100) / 100;
+  if (!(j > 0)) return show(msg, "bad", "Isi jumlah.");
+  const it = {id: newId(), jenis: $("#i-jenis").value, pembayar: $("#i-pembayar").value || null, jumlah: j,
+              tarikh: $("#i-tarikh").value || localISO(), bulan: $("#i-bulan").value, nota: $("#i-nota").value.trim(), files: []};
+  const raws = [...$("#i-file").files];
+  try { await ensureLogin(); } catch (e) { return show(msg, "bad", "Log masuk gagal: " + e.message); }
+  $("#incSave").disabled = true;
+  try {
+    if (raws.length) {
+      const [y, m] = it.bulan.split("-"), folder = `${CONFIG.rootFolder}/${y}/${m} ${BULAN[Number(m) - 1]}/Pendapatan`;
+      for (let i = 0; i < raws.length; i++) {
+        show(msg, "info", `Memuat naik slip ${i + 1}/${raws.length}…`);
+        const file = await shrinkImage(raws[i]);
+        const ext = (file.name.match(/\.(\w+)$/) || [, file.type === "application/pdf" ? "pdf" : "jpg"])[1].toLowerCase();
+        const nm = `${it.tarikh}_${safeName(it.jenis)}_${safeName(it.pembayar || "")}_RM${j.toFixed(2)}${raws.length > 1 ? "_" + (i + 1) : ""}.${ext}`;
+        const item = await uploadFile(file, folder, nm);
+        it.files.push({id: item.id, url: item.webViewLink, name: nm});
+      }
+    }
+    show(msg, "info", "Menyimpan…");
+    await updateData(d => { d.income.push(it); return d; });
+    $("#incForm").classList.add("hidden"); renderAll();
+  } catch (e) { show(msg, "bad", "Gagal: " + e.message); }
+  finally { $("#incSave").disabled = false; }
+}
+async function deleteIncome(it) {
+  if (!confirm(`Padam ${it.jenis}${it.pembayar ? " " + it.pembayar : ""} RM ${rm(it.jumlah)}?${(it.files || []).length ? "\nSlip dalam Drive akan dibuang ke Sampah." : ""}`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  optimistic(d => { d.income = d.income.filter(x => x.id !== it.id); return d; })
+    .then(() => { if (!income.some(x => x.id === it.id) && (it.files || []).length) trashFiles(it.files.map(f => f.id)).catch(() => {}); });
+}
+async function copyLastSalary() {
+  const key = payMonth, prev = addMonthKey(key, -1);
+  const src = income.filter(e => incomeMonth(e) === prev && e.jenis === "Gaji");
+  if (!src.length) return alert(`Tiada gaji direkod untuk ${monthLabel(prev)}.`);
+  const have = new Set(income.filter(e => incomeMonth(e) === key && e.jenis === "Gaji").map(e => e.pembayar || ""));
+  const add = src.filter(e => !have.has(e.pembayar || ""));
+  if (!add.length) return alert(`Gaji ${monthLabel(key)} dah direkod.`);
+  if (!confirm(`Salin gaji ${monthLabel(prev)} ke ${monthLabel(key)}?\n\n${add.map(e => `${e.pembayar || "-"}: RM ${rm(e.jumlah)}`).join("\n")}`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  const today = localISO();
+  optimistic(d => { add.forEach(e => d.income.push({id: newId(), jenis: "Gaji", pembayar: e.pembayar, jumlah: e.jumlah, tarikh: today, bulan: key, nota: "Disalin daripada " + monthLabel(prev), files: []})); return d; });
+}
+
+function renderBudgetCard(e) {
+  const box = $("#dBudget"); box.innerHTML = "";
+  const rows = budgetRows(e);
+  if (!rows.length) { box.append(el("p", "hint", "Belum ada bajet kategori. Tekan ⚙️ Urus bajet untuk tetapkan had bulanan, cth. Barang dapur RM800, Makan & minum RM300.")); return; }
+  const totLim = rows.reduce((a, r) => a + r.lim, 0), totUsed = rows.reduce((a, r) => a + Math.min(r.used, Infinity), 0);
+  const head = el("div", "bhead");
+  const h1 = el("div"); h1.append(el("span", "dl", "Jumlah bajet"), el("b", null, rm0(totLim)));
+  const h2 = el("div"); const left = totLim - totUsed;
+  h2.append(el("span", "dl", "Baki bajet"), el("b", left < 0 ? "neg" : "pos", left < 0 ? "−" + rm0(-left) : rm0(left)));
+  head.append(h1, h2); box.append(head);
+  for (const r of rows) {
+    const row = el("div", "brow"), top = el("div", "btop");
+    top.append(el("span", null, `${r.icon} ${r.label}`), el("span", r.status === "over" ? "neg" : "", `${rm0(r.used)} / ${rm0(r.lim)}`));
+    const bar = el("div", "bbar"), fill = el("i", r.status); fill.style.width = Math.min(100, r.pct) + "%"; bar.append(fill);
+    bar.setAttribute("role", "img"); bar.setAttribute("aria-label", `${r.label}: ${Math.round(r.pct)}% digunakan`);
+    const note = el("div", "bnote " + r.status, r.status === "over" ? `⚠ Melebihi bajet ${rm0(-r.left)} · ${Math.round(r.pct)}%` : `${rm0(r.left)} baki · ${Math.round(r.pct)}%${r.status === "near" ? " · hampir habis" : ""}`);
+    row.append(top, bar, note); box.append(row);
+  }
+}
+function openBudgetCatEditor() {
+  const ed = $("#bcEditor"); ed.classList.remove("hidden"); ed.innerHTML = "";
+  ed.append(el("b", null, "Urus bajet ikut kategori (setiap bulan)"));
+  ed.append(el("p", "hint", "Pilih kumpulan (cth. 🛒 Harian) atau jenis tertentu (cth. Makan & minum). Kosongkan jumlah untuk buang."));
+  const work = Object.entries(budgetCat).map(([k, v]) => ({k, v}));
+  const list = el("div");
+  const draw = () => {
+    list.innerHTML = "";
+    work.forEach((w, i) => {
+      const r = el("div", "bcrow"), inp = el("input"); inp.type = "number"; inp.min = "0"; inp.step = "1"; inp.inputMode = "decimal"; inp.value = w.v ?? "";
+      inp.oninput = () => { w.v = inp.value === "" ? null : Number(inp.value); };
+      const x = el("button", "rmfile", "✕"); x.type = "button"; x.onclick = () => { work.splice(i, 1); draw(); };
+      r.append(el("span", null, `${catIcon(w.k)} ${catLabel(w.k)}${w.k.startsWith("g:") ? " (semua)" : ""}`), inp, x); list.append(r);
+    });
+  };
+  draw(); ed.append(list);
+  const addRow = el("div", "bcrow"), sel = el("select");
+  sel.add(new Option("+ Pilih kategori…", ""));
+  GROUPS.forEach(g => {
+    const og = document.createElement("optgroup"); og.label = `${g.icon} ${g.name}`;
+    og.append(new Option(`${g.name} (semua jenis)`, "g:" + g.name));
+    g.types.forEach(t => og.append(new Option(t.name, `t:${g.name}||${t.name}`)));
+    sel.append(og);
+  });
+  sel.onchange = () => { if (sel.value && !work.some(w => w.k === sel.value)) { work.push({k: sel.value, v: null}); draw(); list.lastChild?.querySelector("input")?.focus(); } sel.value = ""; };
+  addRow.append(sel); ed.append(addRow);
+  const acts = el("div", "acts"), save = el("button", null, "Simpan bajet"), cancel = el("button", null, "Batal");
+  save.type = cancel.type = "button"; cancel.onclick = () => ed.classList.add("hidden");
+  save.onclick = async () => {
+    const next = {}; work.forEach(w => { if (Number(w.v) > 0) next[w.k] = Number(w.v); });
+    try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+    ed.classList.add("hidden");
+    optimistic(d => { d.budgetCat = next; return d; });
+  };
+  acts.append(save, cancel); ed.append(acts);
+}
+
 /* ---------- Dashboard (tab Utama) ---------- */
 /* Warna ikut kumpulan (tetap, tidak ikut kedudukan) - palet kategori yang telah disahkan. */
 const GROUP_COLORS = {
   "Rumah & bil": "#257de0", "Kereta": "#f47230", "Keluarga": "#00b894", "Pendidikan": "#f2a600",
-  "Insurans & kewangan": "#ee7fac", "Kesihatan": "#008a17", "Percutian": "#6a4ce2", "Pembelian & waranti": "#ec4647"
+  "Insurans & kewangan": "#ee7fac", "Kesihatan": "#008a17", "Percutian": "#6a4ce2", "Harian": "#ec4647"
 };
 const OTHER_COLOR = "#9ca3af";
 const BULAN_PENDEK = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
 /* Perbelanjaan sebulan = bayaran tetap bulan itu (jumlah dibayar, atau jumlah dirancang jika belum)
    + rekod lain dalam Senarai bertarikh bulan itu yang tidak dipautkan kepada bayaran. */
+/* Bulan pertama ada data sebenar (bayaran ditanda, rekod, pendapatan, atau bil dicipta).
+   Bulan sebelum itu tidak dikira dalam dashboard / laporan supaya jumlah tidak dibesar-besarkan. */
+function dataStartKey() {
+  const keys = [];
+  for (const k of Object.keys(paid || {})) if (Object.keys(paid[k] || {}).length) keys.push(k);
+  for (const r of records) if (r.jenis !== "Penyata bank" && Number(r.jumlah) > 0) keys.push(recordMonth(r));
+  for (const e of income) keys.push(incomeMonth(e));
+  for (const b of bills) if (b.mula) keys.push(b.mula);
+  return keys.sort()[0] || defaultPayMonth();
+}
 function monthExpenses(key) {
-  const byCat = new Map(), add = (cat, v) => byCat.set(cat, (byCat.get(cat) || 0) + v);
+  const active = key >= dataStartKey();
+  const byCat = new Map(), byType = new Map();
+  const add = (cat, v, jenis) => { byCat.set(cat, (byCat.get(cat) || 0) + v); if (jenis) { const t = cat + "||" + jenis; byType.set(t, (byType.get(t) || 0) + v); } };
   let total = 0, paidTotal = 0, unpaidAmt = 0, unpaidCount = 0, unknown = 0;
   for (const b of billsForMonth(bills, key)) {
     const st = payStatus(b, key, paid, records);
+    if (!active && st.status !== "paid") continue; // sebelum mula guna app: hanya yang benar-benar ditanda
+    if (b.mula && key < b.mula && st.status !== "paid") continue;
     const done = st.status === "paid", amt = done ? st.paid.jumlah : b.jumlah;
     if (!done) { unpaidCount++; if (b.jumlah == null) unknown++; else unpaidAmt += Number(b.jumlah); }
     if (amt == null) continue;
     total += Number(amt); if (done) paidTotal += Number(amt);
-    add(b.kumpulan || "Lain-lain", Number(amt));
+    add(b.kumpulan || "Lain-lain", Number(amt), b.jenis);
   }
   const billIds = new Set(bills.map(b => b.id));
   for (const r of records) {
     if (r.bayaranId && billIds.has(r.bayaranId)) continue;
     if (!(Number(r.jumlah) > 0) || recordMonth(r) !== key) continue;
     total += Number(r.jumlah); paidTotal += Number(r.jumlah);
-    add(r.kumpulan || "Lain-lain", Number(r.jumlah));
+    add(r.kumpulan || "Lain-lain", Number(r.jumlah), r.jenis);
   }
-  const bud = budgetFor(key), income = Object.values(bud).reduce((a, v) => a + (Number(v) || 0), 0);
-  return {total, paidTotal, unpaidAmt, unpaidCount, unknown, byCat, income, budgets: bud};
+  const inc = monthIncome(key, active);
+  return {total, paidTotal, unpaidAmt, unpaidCount, unknown, byCat, byType, income: inc.total, inc, budgets: budgetFor(key)};
 }
 function svgEl(tag, attrs = {}) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
 function rm0(v) { return "RM " + Math.round(v).toLocaleString("en-MY"); }
@@ -2317,13 +2651,16 @@ function renderDash() {
   // kad ringkasan
   const tiles = $("#dTiles"); tiles.innerHTML = "";
   const tile = (label, value, sub, cls = "") => { const t = el("div", "dtile " + cls); t.append(el("span", "dl", label), el("b", null, value), el("span", "ds", sub)); tiles.append(t); };
-  const payerTxt = Object.entries(e.budgets).map(([k, v]) => `${k} ${rm0(v)}`).join(" · ");
-  tile("Pendapatan / bajet", e.income ? "RM " + rm(e.income) : "—", e.income ? payerTxt : "Tetapkan bajet di tab Bayaran", "inc");
+  const payerTxt = Object.entries(e.inc.byPayer).map(([k, v]) => `${k} ${rm0(v)}${e.inc.estimated.includes(k) ? "*" : ""}`).join(" · ");
+  tile("Pendapatan", e.income ? "RM " + rm(e.income) : "—", e.income ? payerTxt + (e.inc.estimated.length ? " (*anggaran daripada bajet)" : "") : "Tambah pendapatan di bawah", "inc");
   tile("Jumlah perbelanjaan", "RM " + rm(e.total), e.income ? `${Math.round(e.total / e.income * 100)}% daripada pendapatan` : `Dah bayar RM ${rm(e.paidTotal)}`);
   const left = e.income - e.total;
   tile("Baki", e.income ? (left < 0 ? "−RM " + rm(-left) : "RM " + rm(left)) : "—", e.income ? (left < 0 ? "⚠ Melebihi bajet" : "Selepas semua perbelanjaan") : "Perlukan bajet", e.income ? (left < 0 ? "neg" : "pos") : "");
   tile("Bil belum bayar", "RM " + rm(e.unpaidAmt), e.unpaidCount ? `${e.unpaidCount} bayaran belum dibayar${e.unknown ? ` (${e.unknown} belum tahu jumlah)` : ""}` : "✓ Semua dah dibayar", e.unpaidCount ? "warn" : "pos");
   tiles.querySelectorAll(".dtile")[3].onclick = () => switchTab("pay");
+  $("#dIncLabel").textContent = monthLabel(key);
+  renderIncomeCard(e);
+  renderBudgetCard(e);
   renderDonut(e);
   renderTrend(key);
 }
@@ -2396,16 +2733,337 @@ function renderTrend(key) {
   });
   if (income > 0) {
     svg.append(svgEl("line", {x1: L, x2: W - Rr, y1: y(income), y2: y(income), class: "budline"}));
-    const t = svgEl("text", {x: W - Rr, y: y(income) - 4, "text-anchor": "end", class: "budlab"}); t.textContent = `Bajet ${rm0(income)}`; svg.append(t);
+    const t = svgEl("text", {x: W - Rr, y: y(income) - 4, "text-anchor": "end", class: "budlab"}); t.textContent = `Pendapatan ${rm0(income)}`; svg.append(t);
   }
   box.append(svg); setCap(null);
   // jadual (alternatif kepada graf)
   const tb = $("#dTrendTable"); tb.innerHTML = "";
-  const table = el("table"), hr = el("tr"); hr.append(el("th", null, "Bulan"), el("th", "num", "Perbelanjaan"), el("th", "num", "Bajet"));
+  const table = el("table"), hr = el("tr"); hr.append(el("th", null, "Bulan"), el("th", "num", "Perbelanjaan"), el("th", "num", "Pendapatan"));
   const thead = el("thead"); thead.append(hr); table.append(thead);
   const tbody = el("tbody");
   data.forEach(d => { const r = el("tr"); r.append(el("td", null, monthLabel(d.k)), el("td", "num", "RM " + rm(d.v)), el("td", "num", d.inc ? "RM " + rm(d.inc) : "—")); tbody.append(r); });
   table.append(tbody); tb.append(table);
+}
+
+/* ---------- Tab "Lagi": sub-bahagian ---------- */
+let moreSub = "tax";
+function switchSub(sub) {
+  moreSub = sub;
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.sub === sub));
+  ["tax", "loans", "report", "docs"].forEach(s => $("#sub-" + s).classList.toggle("hidden", s !== sub));
+  renderMore();
+}
+function renderMore() {
+  try { renderLoans(); renderGoals(); renderReport(); renderStatements(); } catch (e) { console.error(e); }
+}
+function billOptions(sel, current, guessWords = []) {
+  sel.innerHTML = ""; sel.add(new Option("— Tiada —", ""));
+  bills.forEach(b => sel.add(new Option(`${b.nama}${b.pembayar ? " (" + b.pembayar + ")" : ""}${b.jumlah != null ? " · RM " + rm(b.jumlah) : ""}`, b.id)));
+  if (current) sel.value = current;
+  else if (guessWords.length) { const g = bills.find(b => guessWords.some(w => b.nama.toLowerCase().includes(w))); if (g) sel.value = g.id; }
+}
+/* jumlah bayaran bil yang ditanda ✅ sejak bulan `fromKey` (eksklusif jika exclusive) */
+function billPaidSince(billId, fromKey, exclusive = true) {
+  let n = 0, sum = 0;
+  for (const [k, m] of Object.entries(paid || {})) {
+    if (exclusive ? k <= fromKey : k < fromKey) continue;
+    const p = m?.[billId]; if (p) { n++; sum += Number(p.jumlah) || 0; }
+  }
+  return {n, sum};
+}
+
+/* ---------- Pinjaman ---------- */
+let editingLoan = null;
+function loanMonthsLeft(baki, ansuran, kadar) {
+  if (!(baki > 0) || !(ansuran > 0)) return null;
+  if (kadar > 0) {
+    const r = kadar / 100 / 12;
+    if (ansuran <= baki * r) return Infinity; // ansuran tak cukup tampung faedah
+    return Math.ceil(-Math.log(1 - r * baki / ansuran) / Math.log(1 + r));
+  }
+  return Math.ceil(baki / ansuran);
+}
+function renderLoans() {
+  const box = $("#loanList"); box.innerHTML = "";
+  if (!loans.length) { box.append(el("p", "hint", "Belum ada pinjaman. Tambah pinjaman rumah, kereta atau motor untuk pantau baki hutang.")); return; }
+  for (const L of loans) {
+    const card = el("div", "svc"), hd = el("div", "hd"), left = el("div");
+    left.append(el("div", "t", `🏦 ${L.nama}`), el("div", "s", [L.bank, L.kadar ? `${L.kadar}% setahun` : ""].filter(Boolean).join(" · ")));
+    hd.append(left, el("div", "amt", "RM " + rm(L.baki)));
+    card.append(hd);
+    card.append(el("div", "s", `Baki ikut penyata ${dmy(L.bakiTarikh)}`));
+    if (L.asal > 0) {
+      const pct = Math.max(0, Math.min(100, (L.asal - L.baki) / L.asal * 100));
+      const bar = el("div", "bbar"), fill = el("i", "ok"); fill.style.width = pct + "%"; fill.style.background = "var(--ok)"; bar.append(fill);
+      card.append(bar, el("div", "bnote", `${Math.round(pct)}% dah dibayar daripada RM ${rm(L.asal)}`));
+    }
+    const b = bills.find(x => x.id === L.billId);
+    if (b) {
+      const since = billPaidSince(b.id, L.bakiTarikh.slice(0, 7));
+      const ans = b.jumlah;
+      const ml = loanMonthsLeft(L.baki, ans, Number(L.kadar) || 0);
+      const lines = [`Ansuran: ${b.nama} RM ${rm(ans)} sebulan`];
+      if (since.n) lines.push(`Dibayar sejak penyata: ${since.n} kali (RM ${rm(since.sum)}). Baki sebenar sedikit lebih tinggi kerana sebahagian ansuran ialah faedah. Kemas kini baki ikut penyata bank.`);
+      if (ml === Infinity) lines.push("⚠ Ansuran tidak cukup menampung faedah. Semak kadar atau jumlah.");
+      else if (ml != null) lines.push(`Anggaran tempoh berbaki: ±${ml} bulan (${Math.floor(ml / 12)} tahun ${ml % 12} bulan)${L.kadar ? "" : " (kasar, tanpa faedah)"}`);
+      lines.forEach(t => card.append(el("div", "s", t)));
+    } else card.append(el("div", "s", "Belum dipautkan kepada bayaran bulanan."));
+    const acts = el("div", "acts");
+    const upd = el("button", null, "Kemas kini baki"); upd.type = "button"; upd.onclick = () => updateLoanBalance(L);
+    const ed = el("button", null, "Ubah"); ed.type = "button"; ed.onclick = () => openLoanForm(L);
+    acts.append(upd, ed); card.append(acts);
+    box.append(card);
+  }
+}
+function openLoanForm(L = null) {
+  editingLoan = L; $("#loanForm").classList.remove("hidden"); $("#loanMsg").className = "msg";
+  $("#loanFormTitle").textContent = L ? "Ubah pinjaman" : "Pinjaman baru";
+  $("#loanDelete").classList.toggle("hidden", !L);
+  const set = (id, v) => { $(id).value = v == null ? "" : v; };
+  set("#l-nama", L?.nama); set("#l-bank", L?.bank); set("#l-asal", L?.asal); set("#l-baki", L?.baki);
+  set("#l-bakiTarikh", L?.bakiTarikh || localISO()); set("#l-kadar", L?.kadar);
+  billOptions($("#l-bill"), L?.billId, []);
+  $("#l-nama").oninput = () => { if (!editingLoan && !$("#l-bill").value) { const w = $("#l-nama").value.toLowerCase().split(/\s+/).filter(x => x.length > 2 && !["pinjaman","ansuran","loan"].includes(x)); billOptions($("#l-bill"), null, w); } };
+  $("#loanForm").scrollIntoView({behavior: "smooth", block: "start"});
+}
+async function saveLoan() {
+  const msg = $("#loanMsg"), nama = $("#l-nama").value.trim(), baki = parseFloat($("#l-baki").value);
+  if (!nama) return show(msg, "bad", "Isi nama pinjaman.");
+  if (!(baki >= 0)) return show(msg, "bad", "Isi baki terkini.");
+  const L = {id: editingLoan?.id || newId(), nama, bank: $("#l-bank").value.trim(), asal: parseFloat($("#l-asal").value) || null,
+             baki: Math.round(baki * 100) / 100, bakiTarikh: $("#l-bakiTarikh").value || localISO(), kadar: parseFloat($("#l-kadar").value) || null,
+             billId: $("#l-bill").value || null};
+  try { await ensureLogin(); } catch (e) { return show(msg, "bad", "Log masuk gagal: " + e.message); }
+  $("#loanForm").classList.add("hidden");
+  optimistic(d => { const i = d.loans.findIndex(x => x.id === L.id); if (i >= 0) d.loans[i] = L; else d.loans.push(L); return d; });
+}
+async function updateLoanBalance(L) {
+  const ans = prompt(`Baki terkini ${L.nama} ikut penyata (RM):`, String(L.baki));
+  if (ans == null) return;
+  const v = Math.round(parseFloat(String(ans).replace(/[^\d.]/g, "")) * 100) / 100;
+  if (!(v >= 0)) return alert("Jumlah tidak sah.");
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  const t = localISO();
+  optimistic(d => { d.loans = d.loans.map(x => x.id === L.id ? {...x, baki: v, bakiTarikh: t, sejarah: [...(x.sejarah || []), {tarikh: x.bakiTarikh, baki: x.baki}]} : x); return d; });
+}
+async function deleteLoan() {
+  const L = editingLoan; if (!L || !confirm(`Padam pinjaman "${L.nama}"? (Bayaran bulanan tidak terjejas.)`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  $("#loanForm").classList.add("hidden");
+  optimistic(d => { d.loans = d.loans.filter(x => x.id !== L.id); return d; });
+}
+
+/* ---------- Simpanan & sasaran ---------- */
+let editingGoal = null;
+function goalProgress(G) {
+  const fromBill = G.billId ? billPaidSince(G.billId, (G.mulaTarikh || localISO()).slice(0, 7), false).sum : 0;
+  const extra = (G.tambahan || []).reduce((a, t) => a + (Number(t.jumlah) || 0), 0);
+  return {total: (Number(G.mula) || 0) + fromBill + extra, fromBill, extra};
+}
+function renderGoals() {
+  const box = $("#goalList"); box.innerHTML = "";
+  if (!goals.length) { box.append(el("p", "hint", "Belum ada sasaran. Contoh: Dana kecemasan RM 20,000, Simpanan haji, Pendidikan anak.")); return; }
+  for (const G of goals) {
+    const p = goalProgress(G), pct = G.sasaran > 0 ? Math.min(100, p.total / G.sasaran * 100) : 0;
+    const card = el("div", "svc"), hd = el("div", "hd"), left = el("div");
+    const b = bills.find(x => x.id === G.billId);
+    left.append(el("div", "t", `🎯 ${G.nama}`), el("div", "s", b ? `Dipautkan: ${b.nama}` : "Tambah simpanan secara manual"));
+    hd.append(left, el("div", "amt", `${Math.round(pct)}%`));
+    const bar = el("div", "bbar"), fill = el("i"); fill.style.width = pct + "%"; fill.style.background = "var(--ok)"; bar.append(fill);
+    card.append(hd, bar, el("div", "bnote", `RM ${rm(p.total)} / RM ${rm(G.sasaran)} · baki RM ${rm(Math.max(0, G.sasaran - p.total))}`));
+    if (G.tarikh && p.total < G.sasaran) {
+      const months = Math.max(1, (Number(G.tarikh.slice(0, 4)) - Number(localISO().slice(0, 4))) * 12 + Number(G.tarikh.slice(5, 7)) - Number(localISO().slice(5, 7)));
+      card.append(el("div", "s", `Perlu ±RM ${rm((G.sasaran - p.total) / months)} sebulan untuk capai sasaran pada ${dmy(G.tarikh)} (${months} bulan lagi).`));
+    }
+    if (p.total >= G.sasaran) card.append(el("div", "s", "🎉 Sasaran tercapai!"));
+    const acts = el("div", "acts");
+    const add = el("button", null, "+ Tambah simpanan"); add.type = "button"; add.onclick = () => addGoalSaving(G);
+    const ed = el("button", null, "Ubah"); ed.type = "button"; ed.onclick = () => openGoalForm(G);
+    acts.append(add, ed); card.append(acts);
+    box.append(card);
+  }
+}
+function openGoalForm(G = null) {
+  editingGoal = G; $("#goalForm").classList.remove("hidden"); $("#goalMsg").className = "msg";
+  $("#goalFormTitle").textContent = G ? "Ubah sasaran" : "Sasaran baru";
+  $("#goalDelete").classList.toggle("hidden", !G);
+  const set = (id, v) => { $(id).value = v == null ? "" : v; };
+  set("#g-nama", G?.nama); set("#g-sasaran", G?.sasaran); set("#g-mula", G?.mula ?? 0); set("#g-tarikh", G?.tarikh);
+  billOptions($("#g-bill"), G?.billId, []);
+  $("#goalForm").scrollIntoView({behavior: "smooth", block: "start"});
+}
+async function saveGoal() {
+  const msg = $("#goalMsg"), nama = $("#g-nama").value.trim(), sasaran = parseFloat($("#g-sasaran").value);
+  if (!nama) return show(msg, "bad", "Isi nama sasaran.");
+  if (!(sasaran > 0)) return show(msg, "bad", "Isi jumlah sasaran.");
+  const G = {...(editingGoal || {}), id: editingGoal?.id || newId(), nama, sasaran, mula: parseFloat($("#g-mula").value) || 0,
+             tarikh: $("#g-tarikh").value || null, billId: $("#g-bill").value || null, mulaTarikh: editingGoal?.mulaTarikh || localISO()};
+  try { await ensureLogin(); } catch (e) { return show(msg, "bad", "Log masuk gagal: " + e.message); }
+  $("#goalForm").classList.add("hidden");
+  optimistic(d => { const i = d.goals.findIndex(x => x.id === G.id); if (i >= 0) d.goals[i] = G; else d.goals.push(G); return d; });
+}
+async function addGoalSaving(G) {
+  const ans = prompt(`Tambah simpanan untuk "${G.nama}" (RM):`, "");
+  if (ans == null) return;
+  const v = Math.round(parseFloat(String(ans).replace(/[^\d.]/g, "")) * 100) / 100;
+  if (!(v > 0)) return alert("Jumlah tidak sah.");
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  const t = localISO();
+  optimistic(d => { d.goals = d.goals.map(x => x.id === G.id ? {...x, tambahan: [...(x.tambahan || []), {tarikh: t, jumlah: v}]} : x); return d; });
+}
+async function deleteGoal() {
+  const G = editingGoal; if (!G || !confirm(`Padam sasaran "${G.nama}"?`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  $("#goalForm").classList.add("hidden");
+  optimistic(d => { d.goals = d.goals.filter(x => x.id !== G.id); return d; });
+}
+
+/* ---------- Laporan tahunan ---------- */
+function yearReport(y) {
+  const months = Array.from({length: 12}, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}`);
+  const rows = months.map(k => { const e = monthExpenses(k); return {k, inc: e.income, est: e.inc.estimated.length > 0, exp: e.total, byCat: e.byCat}; });
+  const cats = new Map();
+  rows.forEach(r => r.byCat.forEach((v, c) => cats.set(c, (cats.get(c) || 0) + v)));
+  const inc = rows.reduce((a, r) => a + r.inc, 0), exp = rows.reduce((a, r) => a + r.exp, 0);
+  const tax = summarizeTax(records, y).reduce((a, s) => a + s.claim, 0);
+  return {y, rows, cats: [...cats.entries()].sort((a, b) => b[1] - a[1]), inc, exp, tax};
+}
+function renderReport() {
+  const y = $("#year").value, R = yearReport(y);
+  $("#rYear").textContent = y;
+  const tiles = $("#rTiles"); tiles.innerHTML = "";
+  const tile = (l, v, s, c = "") => { const t = el("div", "dtile " + c); t.append(el("span", "dl", l), el("b", null, v), el("span", "ds", s)); tiles.append(t); };
+  tile("Pendapatan setahun", "RM " + rm(R.inc), R.rows.some(r => r.est) ? "termasuk anggaran*" : "direkod");
+  tile("Perbelanjaan setahun", "RM " + rm(R.exp), R.inc ? `${Math.round(R.exp / R.inc * 100)}% daripada pendapatan` : "");
+  const left = R.inc - R.exp;
+  tile("Baki / simpanan", (left < 0 ? "−RM " : "RM ") + rm(Math.abs(left)), R.inc ? `kadar simpanan ${Math.round(left / R.inc * 100)}%` : "", left < 0 ? "neg" : "pos");
+  tile("Boleh tuntut cukai", "RM " + rm(R.tax), "pelepasan direkod (lihat 🧾 Cukai)");
+  const mt = $("#rMonths"); mt.innerHTML = "";
+  const t1 = el("table"), th = el("tr"); th.append(el("th", null, "Bulan"), el("th", "num", "Pendapatan"), el("th", "num", "Perbelanjaan"), el("th", "num", "Baki"));
+  const hd1 = el("thead"); hd1.append(th); t1.append(hd1);
+  const tb1 = el("tbody");
+  R.rows.forEach(r => { const tr = el("tr"); const b = r.inc - r.exp; tr.append(el("td", null, BULAN_PENDEK[Number(r.k.slice(5)) - 1]), el("td", "num", r.inc ? rm(r.inc) + (r.est ? "*" : "") : "—"), el("td", "num", r.exp ? rm(r.exp) : "—"), el("td", "num" + (b < 0 ? " negt" : ""), (r.inc || r.exp) ? rm(b) : "—")); tb1.append(tr); });
+  const tot = el("tr", "total"); tot.append(el("td", null, "Jumlah"), el("td", "num", rm(R.inc)), el("td", "num", rm(R.exp)), el("td", "num", rm(R.inc - R.exp))); tb1.append(tot);
+  t1.append(tb1); mt.append(t1);
+  const ct = $("#rCats"); ct.innerHTML = "";
+  if (!R.cats.length) ct.append(el("p", "hint", "Tiada perbelanjaan."));
+  else {
+    const t2 = el("table"), tb2 = el("tbody");
+    R.cats.forEach(([c, v]) => { const tr = el("tr"); const sw = el("i", "sw"); sw.style.background = GROUP_COLORS[c] || OTHER_COLOR; const td = el("td"); td.append(sw, " " + c); tr.append(td, el("td", "num", `${Math.round(v / R.exp * 100)}%`), el("td", "num", "RM " + rm(v))); tb2.append(tr); });
+    t2.append(tb2); ct.append(t2);
+  }
+}
+function reportText(y) {
+  const R = yearReport(y), L = [`*Laporan Kewangan ${y}*`, `_Dikemas kini ${dmy(localISO())}_`, ""];
+  L.push(`Pendapatan: RM ${rm(R.inc)}`, `Perbelanjaan: RM ${rm(R.exp)}`, `Baki: RM ${rm(R.inc - R.exp)}`, `Boleh tuntut cukai: RM ${rm(R.tax)}`, "", "*Setiap bulan* (pendapatan / perbelanjaan)");
+  R.rows.forEach(r => { if (r.inc || r.exp) L.push(`${BULAN_PENDEK[Number(r.k.slice(5)) - 1]}: RM ${rm(r.inc)}${r.est ? "*" : ""} / RM ${rm(r.exp)}`); });
+  L.push("", "*Ikut kategori*"); R.cats.forEach(([c, v]) => L.push(`${c}: RM ${rm(v)}`));
+  if (R.rows.some(r => r.est)) L.push("", "* termasuk anggaran gaji daripada bajet");
+  return L.join("\n");
+}
+function printReport() {
+  const y = $("#year").value, R = yearReport(y), esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  let html = `<h1>Laporan Kewangan ${y}</h1><p class="sub">Dikemas kini ${dmy(localISO())}</p>
+    <div class="tot"><b>Pendapatan:</b> RM ${rm(R.inc)} · <b>Perbelanjaan:</b> RM ${rm(R.exp)} · <b>Baki:</b> RM ${rm(R.inc - R.exp)} · <b>Boleh tuntut cukai:</b> RM ${rm(R.tax)}</div>
+    <h2>Setiap bulan</h2><table><thead><tr><th>Bulan</th><th class="n">Pendapatan</th><th class="n">Perbelanjaan</th><th class="n">Baki</th></tr></thead><tbody>`;
+  R.rows.forEach(r => { html += `<tr><td>${monthLabel(r.k)}</td><td class="n">${r.inc ? rm(r.inc) + (r.est ? "*" : "") : "—"}</td><td class="n">${r.exp ? rm(r.exp) : "—"}</td><td class="n">${(r.inc || r.exp) ? rm(r.inc - r.exp) : "—"}</td></tr>`; });
+  html += `</tbody><tfoot><tr><td>Jumlah</td><td class="n">${rm(R.inc)}</td><td class="n">${rm(R.exp)}</td><td class="n">${rm(R.inc - R.exp)}</td></tr></tfoot></table>
+    <h2>Ikut kategori</h2><table><tbody>${R.cats.map(([c, v]) => `<tr><td>${esc(c)}</td><td class="n">${Math.round(v / (R.exp || 1) * 100)}%</td><td class="n">RM ${rm(v)}</td></tr>`).join("")}</tbody></table>
+    ${loans.length ? `<h2>Pinjaman</h2><table><tbody>${loans.map(L => `<tr><td>${esc(L.nama)}</td><td>${esc(L.bank || "")}</td><td class="n">Baki RM ${rm(L.baki)} (${dmy(L.bakiTarikh)})</td></tr>`).join("")}</tbody></table>` : ""}
+    ${goals.length ? `<h2>Simpanan & sasaran</h2><table><tbody>${goals.map(G => { const p = goalProgress(G); return `<tr><td>${esc(G.nama)}</td><td class="n">RM ${rm(p.total)} / RM ${rm(G.sasaran)}</td></tr>`; }).join("")}</tbody></table>` : ""}
+    <p class="sub">* termasuk anggaran gaji daripada bajet. Perbelanjaan = bayaran tetap + rekod lain dalam Senarai.</p>`;
+  $("#printArea").innerHTML = html;
+  const old = document.title; document.title = `Laporan Kewangan ${y}`;
+  window.print(); setTimeout(() => { document.title = old; }, 1000);
+}
+async function shareReport() {
+  const y = $("#year").value, text = reportText(y);
+  if (navigator.share) { try { await navigator.share({title: `Laporan Kewangan ${y}`, text}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+
+/* ---------- Penyata bank ---------- */
+let stmtTarget = null;
+function statementRecord(bank, key) { return records.find(r => r.jenis === "Penyata bank" && r.bankId === bank.id && r.bulanPenyata === key); }
+function renderStatements() {
+  const y = $("#year").value, box = $("#stmtGrid"); box.innerHTML = "";
+  $("#sYear").textContent = y;
+  if (!banks.length) { box.append(el("p", "hint", "Tambah akaun bank dahulu (cth. Maybank Simpanan, CIMB Gaji).")); return; }
+  const t = el("table", "stmt"), hr = el("tr"); hr.append(el("th", null, "Bulan"));
+  banks.forEach(b => { const th = el("th"); const nm = el("button", "link", b.nama); nm.type = "button"; nm.title = "Ubah / padam akaun"; nm.onclick = () => editBank(b); th.append(nm); hr.append(th); });
+  const thead = el("thead"); thead.append(hr); t.append(thead);
+  const tb = el("tbody"), nowKey = localISO().slice(0, 7);
+  for (let i = 1; i <= 12; i++) {
+    const key = `${y}-${String(i).padStart(2, "0")}`, tr = el("tr"); tr.append(el("td", null, BULAN_PENDEK[i - 1]));
+    banks.forEach(b => {
+      const td = el("td", "c"), r = statementRecord(b, key);
+      if (r && (r.files || []).length) {
+        const a = el("a", "ok", "✅"); a.href = r.files[0].url; a.target = "_blank"; a.rel = "noopener"; a.title = r.files[0].name;
+        const x = el("button", "rmfile", "✕"); x.type = "button"; x.title = "Buang penyata"; x.onclick = () => deleteStatement(r);
+        td.append(a, x);
+      } else if (key <= nowKey) {
+        const u = el("button", "up", "📎"); u.type = "button"; u.title = `Upload penyata ${b.nama} ${monthLabel(key)}`; u.onclick = () => pickStatement(b, key); td.append(u);
+      } else td.append(el("span", "hint", "·"));
+      tr.append(td);
+    });
+    tb.append(tr);
+  }
+  t.append(tb); box.append(t);
+}
+async function addBank() {
+  const nm = prompt("Nama akaun bank (cth. Maybank Simpanan):", "");
+  if (!nm || !nm.trim()) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  optimistic(d => { d.banks.push({id: newId(), nama: nm.trim().slice(0, 30)}); return d; });
+}
+async function editBank(b) {
+  const nm = prompt(`Tukar nama akaun "${b.nama}" (kosongkan untuk padam akaun daripada senarai):`, b.nama);
+  if (nm == null) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  if (!nm.trim()) {
+    if (!confirm(`Buang akaun "${b.nama}" daripada senarai? (Penyata yang dah disimpan kekal dalam Senarai & Drive.)`)) return;
+    optimistic(d => { d.banks = d.banks.filter(x => x.id !== b.id); return d; });
+  } else optimistic(d => { d.banks = d.banks.map(x => x.id === b.id ? {...x, nama: nm.trim().slice(0, 30)} : x); return d; });
+}
+async function pickStatement(b, key) {
+  if (!(accessToken && tokenExp > Date.now() + 60_000)) {
+    try { await login(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+    return alert("Sudah log masuk. Tekan 📎 sekali lagi.");
+  }
+  stmtTarget = {b, key}; const inp = $("#stmtFile"); inp.value = ""; inp.click();
+}
+async function onStatementPicked() {
+  const f = $("#stmtFile").files[0], t = stmtTarget; stmtTarget = null;
+  if (!f || !t) return;
+  const msg = $("#stmtMsg2"), {b, key} = t, [y, m] = key.split("-");
+  const last = new Date(Date.UTC(Number(y), Number(m), 0)).getUTCDate();
+  show(msg, "info", `⏳ Memuat naik penyata ${b.nama} ${monthLabel(key)}…`);
+  try {
+    const file = await shrinkImage(f);
+    const ext = (file.name.match(/\.(\w+)$/) || [, file.type === "application/pdf" ? "pdf" : "jpg"])[1].toLowerCase();
+    const nm = `Penyata_${safeName(b.nama)}_${key}.${ext}`;
+    const item = await uploadFile(file, `${CONFIG.rootFolder}/${y}/${m} ${BULAN[Number(m) - 1]}/Penyata bank`, nm);
+    const rec = {id: newId(), tarikh: `${key}-${String(last).padStart(2, "0")}`, kumpulan: "Insurans & kewangan", jenis: "Penyata bank",
+                 tajuk: b.nama, jumlah: null, cukai: null, einvois: null, nota: `Penyata ${monthLabel(key)}`, bankId: b.id, bulanPenyata: key,
+                 files: [{id: item.id, url: item.webViewLink, name: nm}], dibuat: new Date().toISOString()};
+    await updateData(d => { d.records.push(rec); return d; });
+    renderAll(); show(msg, "ok", `✓ Penyata ${b.nama} ${monthLabel(key)} disimpan.`);
+  } catch (e) { show(msg, "bad", "Gagal: " + e.message); }
+}
+async function deleteStatement(r) {
+  if (!confirm(`Buang penyata ${r.tajuk} (${monthLabel(r.bulanPenyata)})? Fail akan dibuang ke Sampah Drive.`)) return;
+  try { await ensureLogin(); } catch (e) { return alert("Log masuk gagal: " + e.message); }
+  optimistic(d => { d.records = d.records.filter(x => x.id !== r.id); return d; })
+    .then(() => { if (!records.some(x => x.id === r.id)) trashFiles((r.files || []).map(f => f.id)).catch(() => {}); });
+}
+function bindMoreUI() {
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => switchSub(b.dataset.sub));
+  $("#loanAdd").onclick = () => openLoanForm(null);
+  $("#loanSave").onclick = saveLoan; $("#loanCancel").onclick = () => $("#loanForm").classList.add("hidden"); $("#loanDelete").onclick = deleteLoan;
+  $("#goalAdd").onclick = () => openGoalForm(null);
+  $("#goalSave").onclick = saveGoal; $("#goalCancel").onclick = () => $("#goalForm").classList.add("hidden"); $("#goalDelete").onclick = deleteGoal;
+  $("#rPrint").onclick = printReport; $("#rShare").onclick = shareReport;
+  $("#bankAdd").onclick = addBank; $("#stmtFile").onchange = onStatementPicked;
 }
 
 function switchTab(tab) {
@@ -2414,6 +3072,13 @@ function switchTab(tab) {
   ["dash", "add", "pay", "list", "remind", "tax"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== tab));
 }
 function bindUI() {
+  bindMoreUI();
+  $("#incAdd").onclick = openIncomeForm;
+  $("#incCopy").onclick = copyLastSalary;
+  $("#incSave").onclick = saveIncome;
+  $("#incCancel").onclick = () => $("#incForm").classList.add("hidden");
+  $("#i-tarikh").onchange = fillIncomeMonths;
+  $("#bcEdit").onclick = openBudgetCatEditor;
   $("#dPrev").onclick = () => { payMonth = addMonthKey(payMonth, -1); renderPay(); renderDash(); };
   $("#dNext").onclick = () => { payMonth = addMonthKey(payMonth, 1); renderPay(); renderDash(); };
   bindPayUI();

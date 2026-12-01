@@ -21,6 +21,8 @@ App web satu fail (`index.html`) untuk simpan **semua rekod peribadi**: resit cu
 - 👨‍👩‍👧 **Keluarga**: Nafkah / sara hidup, Duit bulanan ibu bapa, Alimoni bekas isteri
 - 🛒 **Pembelian & waranti**: Gajet, Peralatan sukan, Keahlian gim, Barang rumah
 - 🪪 **Dokumen & lesen**: Lesen memandu, Pasport, Dokumen lain
+- 🛒 **Harian**: Barang dapur, Makan & minum, Shopping, Minyak / tol / parking, Hiburan
+- ✈️ **Percutian**: Hotel / penginapan, Tiket perjalanan, Aktiviti / makan
 - 📁 **Lain-lain**
 
 Sesetengah jenis akan mencadangkan kategori cukai secara automatik (cth. Rawatan gigi → *Rawatan gigi*, Yuran pengajian → *Yuran pendidikan sendiri*). Anda boleh tukar atau pilih "Tidak dituntut".
@@ -65,6 +67,25 @@ Rekod Peribadi/
 Kali pertama login, Google akan tunjuk amaran *"Google hasn't verified this app"*. Ini normal untuk app peribadi. Tekan **Continue** dan tandakan akses Drive.
 
 ---
+
+## Navigasi (bawah skrin)
+
+🏠 **Utama** · ➕ **Tambah** · 💳 **Bayaran** · 📄 **Senarai** · 🔔 **Peringatan** · ☰ **Lagi**
+
+### 🏠 Utama (dashboard)
+- 4 kad: **Pendapatan**, **Jumlah perbelanjaan**, **Baki**, **Bil belum bayar**
+- **Pendapatan**: rekod gaji, bonus, pendapatan sampingan dan elaun (boleh lampir slip). Pilih *untuk perbelanjaan bulan* (gaji 25 Nov → perbelanjaan Dis). **↻ Salin gaji bulan lepas** untuk gaji yang sama setiap bulan. Jika gaji belum direkod, bajet pembayar digunakan sebagai anggaran (*)
+- **Bajet ikut kategori**: ⚙️ Urus bajet → pilih kumpulan (cth. 🛒 Harian) atau jenis (cth. Makan & minum) dan had bulanan. Bar hijau/oren/merah tunjuk baki
+- Donut pecahan perbelanjaan, trend 6 bulan dengan garis pendapatan (tekan bar untuk tukar bulan)
+
+### ☰ Lagi
+- **🧾 Cukai**: ringkasan pelepasan cukai
+- **🏦 Pinjaman**: baki hutang (kemas kini ikut penyata), % dah dibayar, anggaran tempoh berbaki (lebih tepat jika kadar faedah diisi). Pautkan kepada ansuran dalam tab Bayaran
+- **🎯 Simpanan & sasaran**: sasaran (cth. dana kecemasan) dengan bar kemajuan. Pautkan kepada simpanan bulanan (cth. Tabung Haji) supaya setiap bayaran ✅ ditambah automatik, atau **+ Tambah simpanan** secara manual
+- **📊 Laporan tahunan**: pendapatan, perbelanjaan, baki setiap bulan dan ikut kategori. **Simpan PDF** atau **Kongsi**
+- **📁 Penyata bank**: tambah akaun bank, kemudian upload penyata setiap bulan (✅ = dah ada). Disimpan di `Rekod Peribadi/tahun/bulan/Penyata bank`
+
+Dashboard dan laporan hanya mengira bulan yang ada data sebenar (bulan sebelum anda mula guna app tidak dikira).
 
 ## Kongsi resit terus dari MAE (atau app lain)
 
